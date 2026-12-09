@@ -27,6 +27,31 @@ namespace MergeBullet.Components
     {
         /// <summary>길이 0~1의 이동 방향.</summary>
         public float2 Move;
+        /// <summary>조준 방향(방향키·오른쪽 스틱). 0이면 조준 입력 없음 → 가장 가까운 적을 자동 조준.</summary>
+        public float2 Aim;
+        /// <summary>마우스 오른쪽 버튼을 누른 동안: 이 월드 좌표를 향해 쏜다 (Aim보다 우선).</summary>
+        public float2 AimPoint;
+        public bool HasAimPoint;
+        /// <summary>이번 프레임에 회피 구르기 버튼을 눌렀다.</summary>
+        public bool Dodge;
+    }
+
+    /// <summary>
+    /// 회피 구르기. 누르면 Duration 동안 이동 방향(없으면 바라보는 방향)으로 빠르게 미끄러지고 그동안 피해를 받지 않는다.
+    /// 끝난 뒤 Cooldown 동안은 다시 구를 수 없다.
+    /// </summary>
+    public struct PlayerDodge : IComponentData
+    {
+        public float Speed;
+        public float Duration;
+        public float Cooldown;
+        /// <summary>남은 구르기 시간. 0보다 크면 구르는 중 (무적).</summary>
+        public float Timer;
+        /// <summary>다음 구르기까지 남은 시간.</summary>
+        public float CooldownTimer;
+        public float2 Direction;
+
+        public bool IsRolling => Timer > 0f;
     }
 
     /// <summary>

@@ -592,3 +592,19 @@
 .minimap-cell--treasure {
     border-color: rgb(255, 205, 50);
 }
+
+/* ---------- 휴대폰 구르기 버튼 ---------- */
+
+.dodge-button {
+    position: absolute;
+    right: 64px;
+    bottom: 72px;
+    width: 150px;
+    height: 150px;
+    border-radius: 75px;
+    font-size: 30px;
+    -unity-font-style: bold;
+    background-color: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.5);
+    border-width: 3px;
+}

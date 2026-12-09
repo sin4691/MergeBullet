@@ -101,6 +101,14 @@ namespace MergeBullet.UI
             // 휴대폰(과 에디터 시험)에서만 가상 조이스틱. 맨 앞(index 0)에 넣어야 다른 UI 뒤에 깔린다
             if (Application.isMobilePlatform || Application.isEditor)
                 hud.Insert(0, new TouchJoystick());
+            // 휴대폰: 오른쪽 아래 구르기 버튼 (키보드 Space·패드 A 대신). 누르는 순간 구른다 (손을 뗄 때가 아니라)
+            if (L10n.IsTouch)
+            {
+                var dodgeButton = new Button { text = "ROLL", focusable = false };
+                dodgeButton.AddToClassList("dodge-button");
+                dodgeButton.RegisterCallback<PointerDownEvent>(_ => VirtualStickInput.Dodge = true, TrickleDown.TrickleDown);
+                hud.Add(dodgeButton);
+            }
             // 레벨업 카드의 1/2/3 키 표시는 키보드가 없는 휴대폰에서 숨긴다
             if (L10n.IsTouch)
                 root.Query<Label>(className: "choice-key").ForEach(label => label.style.display = DisplayStyle.None);
