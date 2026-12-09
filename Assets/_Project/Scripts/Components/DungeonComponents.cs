@@ -143,11 +143,45 @@ namespace MergeBullet.Components
         public float Size;
     }
 
+    /// <summary>
+    /// 던전 아이템 (보물 방·상점의 받침대에 놓인다). 줍는 순간 효과가 붙는 패시브. 수치는 Systems/ItemTuning.
+    /// 증강 상자만 여러 번 나올 수 있고, 나머지는 판마다 한 번씩. PlayerItems의 비트 위치라 순서를 바꾸지 않는다.
+    /// </summary>
+    public enum DungeonItemType : byte
+    {
+        /// <summary>증강 하나를 고른다 (예전 보물 방 아이템).</summary>
+        AugmentBox,
+        SpareHeart,
+        LightBoots,
+        TriggerSpring,
+        Whetstone,
+        SpeedCoil,
+        MagnetRing,
+        Hourglass,
+        ShockCore,
+        IronSkin,
+        LuckyCoin,
+        ShadowStep,
+        Count,
+    }
+
+    /// <summary>
+    /// 이번 판에 주운 아이템 (1 &lt;&lt; DungeonItemType). 줍기(DungeonPickupSystem)가 Owned·Pending을 켜고,
+    /// 능력치를 아는 ProgressionSystem이 Pending을 적용하고 끈다. 판을 다시 시작하면 0.
+    /// </summary>
+    public struct PlayerItems : IComponentData
+    {
+        public uint Owned;
+        public uint Pending;
+
+        public bool Has(DungeonItemType type) => (Owned & (1u << (int)type)) != 0;
+    }
+
     public enum DungeonPickupType : byte
     {
         /// <summary>체력 회복. 체력이 가득이면 줍지 않는다.</summary>
         Heart,
-        /// <summary>보물 방 아이템: 증강 하나를 고른다.</summary>
+        /// <summary>아이템 (DungeonPickup.Item 종류).</summary>
         Item,
         /// <summary>코인 1개.</summary>
         Coin,
@@ -165,6 +199,8 @@ namespace MergeBullet.Components
         public float Radius;
         /// <summary>상점 물건이면 코인 가격, 아니면 0. 코인이 모자라면 닿아도 줍지 않는다.</summary>
         public int Price;
+        /// <summary>Type이 Item일 때 어떤 아이템인지.</summary>
+        public DungeonItemType Item;
     }
 
     /// <summary>던전이 만든 그림 조각(벽·문·바닥). 층을 다시 만들 때 모두 지운다.</summary>

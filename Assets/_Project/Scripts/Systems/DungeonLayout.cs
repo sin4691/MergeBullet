@@ -65,6 +65,47 @@ namespace MergeBullet.Systems
             }
         }
 
+        /// <summary>아이템마다 다른 색 (받침대 위 마름모). 증강 상자는 예전 아이템과 같은 금색.</summary>
+        public static float4 ItemColorOf(DungeonItemType item)
+        {
+            switch (item)
+            {
+                case DungeonItemType.SpareHeart: return new float4(1f, 0.35f, 0.45f, 1f);
+                case DungeonItemType.LightBoots: return new float4(0.45f, 0.95f, 0.6f, 1f);
+                case DungeonItemType.TriggerSpring: return new float4(1f, 0.55f, 0.2f, 1f);
+                case DungeonItemType.Whetstone: return new float4(0.75f, 0.75f, 0.8f, 1f);
+                case DungeonItemType.SpeedCoil: return new float4(0.3f, 0.8f, 1f, 1f);
+                case DungeonItemType.MagnetRing: return new float4(0.95f, 0.3f, 0.3f, 1f);
+                case DungeonItemType.Hourglass: return new float4(0.95f, 0.85f, 0.55f, 1f);
+                case DungeonItemType.ShockCore: return new float4(0.7f, 0.4f, 1f, 1f);
+                case DungeonItemType.IronSkin: return new float4(0.5f, 0.55f, 0.65f, 1f);
+                case DungeonItemType.LuckyCoin: return new float4(0.4f, 1f, 0.3f, 1f);
+                case DungeonItemType.ShadowStep: return new float4(0.35f, 0.3f, 0.5f, 1f);
+                default: return ItemColor;
+            }
+        }
+
+        /// <summary>
+        /// 받침대에 놓을 아이템 하나를 뽑는다. 이미 가진 것(owned)과 이번 층에 이미 놓은 것(placed)은 빼고,
+        /// 증강 상자는 언제나 후보에 남는다 (아이템을 다 모아도 받침대가 비지 않게).
+        /// </summary>
+        public static DungeonItemType PickItem(ref Random random, uint owned, uint placed)
+        {
+            uint taken = owned | placed;
+            int count = 0;
+            for (int i = 1; i < (int)DungeonItemType.Count; i++)
+                if ((taken & (1u << i)) == 0) count++;
+            // 증강 상자는 남은 아이템 하나 몫의 확률 (아이템이 다 떨어지면 늘 상자)
+            int roll = random.NextInt(count + 1);
+            if (roll == count) return DungeonItemType.AugmentBox;
+            for (int i = 1; i < (int)DungeonItemType.Count; i++)
+            {
+                if ((taken & (1u << i)) != 0) continue;
+                if (roll-- == 0) return (DungeonItemType)i;
+            }
+            return DungeonItemType.AugmentBox;
+        }
+
         /// <summary>방 안 장애물 배치 수. 0번은 빈 방.</summary>
         public const int ObstacleLayoutCount = 6;
 

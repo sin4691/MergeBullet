@@ -446,6 +446,102 @@ MonoBehaviour:
     m_Localized: "Dur\xE9e des balles +{0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Localized: Coffret d'augment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Localized: Choisissez un augment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Localized: "C\u0153ur de rechange"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Localized: PV max +{0}, soin complet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Localized: "Bottes l\xE9g\xE8res"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Localized: Vitesse +{0}, recharge roulade -{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Localized: "Ressort de d\xE9tente"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Localized: Intervalle de tir -{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Localized: "Pierre \xE0 aiguiser"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Localized: "D\xE9g\xE2ts +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Localized: "Bobine d'acc\xE9l\xE9ration"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Localized: Vitesse des balles +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Localized: "Anneau aimant\xE9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Localized: "Port\xE9e de ramassage +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Localized: Sablier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Localized: "Dur\xE9e des balles +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Localized: Noyau de choc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Localized: Effet niveau max x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Localized: Peau de fer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Localized: "Invuln\xE9rabilit\xE9 apr\xE8s coup +{0}, PV max +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Localized: "Pi\xE8ce porte-bonheur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Localized: "Pi\xE8ces +{0}, chance cl\xE9 et c\u0153ur +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Localized: Pas de l'ombre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Localized: "Dur\xE9e de roulade (invuln\xE9rable) +{0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

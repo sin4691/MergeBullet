@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace MergeBullet.UI
 {
     /// <summary>
-    /// 던전 지갑(코인·열쇠 수)과 상점 물건 아래 가격 라벨.
+    /// 던전 지갑(코인·열쇠 수)과 받침대 물건 아래 라벨 (아이템 이름, 상점 물건이면 가격).
     /// 가격 라벨은 물건 수만큼 만들어 두고 매 프레임 물건의 화면 위치로 옮긴다 (카메라가 방 사이를 미끄러질 때도 붙어 다니게).
     /// DungeonState·DungeonPickup은 메인 스레드 시스템만 쓰므로 잡을 기다리지 않고 읽는다.
     /// </summary>
@@ -24,6 +24,11 @@ namespace MergeBullet.UI
         readonly List<Label> _labels = new List<Label>();
         int _shownCoins = -1, _shownKeys = -1;
         bool _walletVisible;
+        // 아이템을 주우면 화면 가운데 아래에 이름·효과를 잠깐 띄운다
+        const float ToastSeconds = 3f;
+        readonly Label _toast;
+        uint _shownItems;
+        float _toastUntil;
 
         public DungeonShopHud(VisualElement root)
         {
@@ -31,6 +36,29 @@ namespace MergeBullet.UI
             _coinCount = root.Q<Label>("coin-count");
             _keyCount = root.Q<Label>("key-count");
             _priceLayer = root.Q("price-layer");
+            _toast = root.Q<Label>("item-toast");
+            _toast.style.display = DisplayStyle.None;
+        }
+
+        // 새로 생긴 아이템 비트가 있으면 알림. 판을 다시 시작해 비트가 줄면 조용히 따라간다
+        void ShowNewItems(uint owned)
+        {
+            uint added = owned & ~_shownItems;
+            _shownItems = owned;
+            if (added != 0)
+            {
+                int index = 0;
+                while ((added & (1u << index)) == 0) index++;
+                var type = (DungeonItemType)index;
+                _toast.text = $"{ItemText.Name(type)}\n<size=22>{ItemText.Description(type)}</size>";
+                _toast.style.display = DisplayStyle.Flex;
+                _toastUntil = Time.unscaledTime + ToastSeconds;
+            }
+            else if (_toastUntil > 0f && Time.unscaledTime > _toastUntil)
+            {
+                _toast.style.display = DisplayStyle.None;
+                _toastUntil = 0f;
+            }
         }
 
         public void Hide()
@@ -41,9 +69,10 @@ namespace MergeBullet.UI
                 _walletVisible = false;
             }
             SetLabelCount(0);
+            _toast.style.display = DisplayStyle.None;
         }
 
-        public void Show(in DungeonState dungeon, EntityQuery pickups)
+        public void Show(in DungeonState dungeon, EntityQuery pickups, uint ownedItems)
         {
             if (!_walletVisible)
             {
@@ -61,6 +90,8 @@ namespace MergeBullet.UI
                 _keyCount.text = dungeon.Keys.ToString();
             }
 
+            ShowNewItems(ownedItems);
+
             Camera cam = Camera.main;
             if (cam == null || _priceLayer.panel == null)
             {
@@ -72,11 +103,16 @@ namespace MergeBullet.UI
             int shown = 0;
             for (int i = 0; i < items.Length; i++)
             {
-                if (items[i].Price <= 0) continue;
+                bool isItem = items[i].Type == DungeonPickupType.Item;
+                if (items[i].Price <= 0 && !isItem) continue;
                 if (shown >= _labels.Count) SetLabelCount(shown + 1);
                 Label label = _labels[shown++];
-                label.text = items[i].Price.ToString();
-                label.EnableInClassList("price-label--short", dungeon.Coins < items[i].Price);
+                // 아이템은 이름(작게) 아래에 가격. 이름은 줍기 전에 무엇인지 보고 고를 수 있게
+                string price = items[i].Price > 0 ? items[i].Price.ToString() : "";
+                label.text = isItem
+                    ? $"<size=18><color=#E8E8F0>{ItemText.Name(items[i].Item)}</color></size>" + (price.Length > 0 ? "\n" + price : "")
+                    : price;
+                label.EnableInClassList("price-label--short", items[i].Price > 0 && dungeon.Coins < items[i].Price);
 
                 var world = new Vector3(items[i].Position.x, items[i].Position.y - LabelOffset, 0f);
                 Vector2 onPanel = RuntimePanelUtils.CameraTransformWorldToPanel(_priceLayer.panel, world, cam);

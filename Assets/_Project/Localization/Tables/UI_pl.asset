@@ -446,6 +446,102 @@ MonoBehaviour:
     m_Localized: "Czas \u017Cycia pocisk\xF3w +{0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Localized: "Skrzynia wzmocnie\u0144"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Localized: Wybierz wzmocnienie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Localized: Zapasowe serce
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Localized: "Maks. P\u017B +{0}, pe\u0142ne leczenie"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Localized: Lekkie buty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Localized: "Szybko\u015B\u0107 +{0}, odnowienie przewrotu -{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Localized: "Spr\u0119\u017Cyna spustu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Localized: "Odst\u0119p strza\u0142\xF3w -{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Localized: "Ose\u0142ka"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Localized: "Obra\u017Cenia +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Localized: "Cewka przyspieszaj\u0105ca"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Localized: "Szybko\u015B\u0107 pocisk\xF3w +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Localized: "Magnetyczny pier\u015Bcie\u0144"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Localized: "Zasi\u0119g zbierania +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Localized: Klepsydra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Localized: "Czas \u017Cycia pocisk\xF3w +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Localized: "Rdze\u0144 uderzeniowy"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Localized: Efekt maks. poziomu x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Localized: "\u017Belazna sk\xF3ra"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Localized: "Nietykalno\u015B\u0107 po trafieniu +{0}, maks. P\u017B +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Localized: "Szcz\u0119\u015Bliwa moneta"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Localized: Monety +{0}, szansa na klucz i serce +{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Localized: Krok cienia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Localized: "Czas przewrotu (nietykalno\u015B\u0107) +{0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

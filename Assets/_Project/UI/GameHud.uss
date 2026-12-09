@@ -670,3 +670,15 @@
 .minimap-cell--shop {
     border-color: rgb(185, 220, 255);
 }
+
+.item-toast {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 160px;
+    -unity-text-align: middle-center;
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: rgb(255, 215, 90);
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
+}

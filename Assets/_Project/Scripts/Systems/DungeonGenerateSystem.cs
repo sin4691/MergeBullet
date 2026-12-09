@@ -93,7 +93,11 @@ namespace MergeBullet.Systems
             // 그림과 늘 서 있는 벽. 엔티티 생성이 버퍼 포인터를 무효로 만들 수 있어서 방 정보는 복사해 두고 쓴다
             NativeArray<DungeonRoom> roomCopy = rooms.ToNativeArray(Allocator.Temp);
             var walls = new NativeList<DungeonWall>(Allocator.Temp);
-            for (int i = 0; i < roomCopy.Length; i++) BuildRoom(ref state, settings, roomCopy, i, walls, ref random);
+            // 받침대 아이템: 이미 가진 것과 이번 층에 이미 놓은 것은 다시 나오지 않는다
+            uint ownedItems = SystemAPI.TryGetSingleton(out PlayerItems playerItems) ? playerItems.Owned : 0u;
+            uint placedItems = 0u;
+            for (int i = 0; i < roomCopy.Length; i++)
+                BuildRoom(ref state, settings, roomCopy, i, walls, ref random, ownedItems, ref placedItems);
 
             DynamicBuffer<DungeonWall> wallBuffer = state.EntityManager.GetBuffer<DungeonWall>(dungeonEntity);
             wallBuffer.Clear();
@@ -204,7 +208,7 @@ namespace MergeBullet.Systems
         /// 문 그림은 두 방이 같이 쓰므로 오른쪽·위쪽 이웃과의 문만 만든다 (중복 방지). 처음엔 열려 있어서 얇은 문턱으로만 그린다.
         /// </summary>
         void BuildRoom(ref SystemState state, in DungeonSettings settings, NativeArray<DungeonRoom> rooms, int index,
-            NativeList<DungeonWall> walls, ref Random random)
+            NativeList<DungeonWall> walls, ref Random random, uint ownedItems, ref uint placedItems)
         {
             DungeonRoom room = rooms[index];
             float2 c = room.Center;
@@ -289,7 +293,7 @@ namespace MergeBullet.Systems
             // 보물 방: 가운데에 아이템 하나 (밟으면 증강 하나를 고른다)와 열쇠 하나 (층마다 상점을 열 수 있게)
             if (room.Type == DungeonRoomType.Treasure)
             {
-                SpawnPickup(ref state, settings, DungeonPickupType.Item, c, 0);
+                SpawnItem(ref state, settings, c, 0, ref random, ownedItems, ref placedItems);
                 SpawnPickup(ref state, settings, DungeonPickupType.Key, c + new float2(2.5f, 0f), 0);
             }
 
@@ -297,13 +301,22 @@ namespace MergeBullet.Systems
             if (room.Type == DungeonRoomType.Shop)
             {
                 SpawnPickup(ref state, settings, DungeonPickupType.Heart, c + new float2(-4f, 0f), settings.ShopHeartPrice);
-                SpawnPickup(ref state, settings, DungeonPickupType.Item, c, settings.ShopItemPrice);
+                SpawnItem(ref state, settings, c, settings.ShopItemPrice, ref random, ownedItems, ref placedItems);
                 SpawnPickup(ref state, settings, DungeonPickupType.Key, c + new float2(4f, 0f), settings.ShopKeyPrice);
             }
         }
 
         /// <summary>줍는 것 하나를 놓는다. 1x1 큐브를 45도 돌린 마름모로 색만 바꿔 그린다.</summary>
-        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position, int price)
+        void SpawnItem(ref SystemState state, in DungeonSettings settings, float2 position, int price, ref Random random,
+            uint ownedItems, ref uint placedItems)
+        {
+            DungeonItemType item = DungeonLayout.PickItem(ref random, ownedItems, placedItems);
+            if (item != DungeonItemType.AugmentBox) placedItems |= 1u << (int)item;
+            SpawnPickup(ref state, settings, DungeonPickupType.Item, position, price, item);
+        }
+
+        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position, int price,
+            DungeonItemType item = DungeonItemType.AugmentBox)
         {
             float size = DungeonLayout.PickupSize(type);
             Entity entity = SpawnPiece(ref state, settings.DoorPrefab, position, new float2(size), 0f);
@@ -312,7 +325,7 @@ namespace MergeBullet.Systems
                 new float3(position, 0.1f), quaternion.RotateZ(math.PI * 0.25f))); // 총알·적(z 0) 뒤
             state.EntityManager.AddComponentData(entity, new URPMaterialPropertyBaseColor
             {
-                Value = DungeonLayout.PickupColor(type),
+                Value = type == DungeonPickupType.Item ? DungeonLayout.ItemColorOf(item) : DungeonLayout.PickupColor(type),
             });
             state.EntityManager.AddComponentData(entity, new DungeonPickup
             {
@@ -320,6 +333,7 @@ namespace MergeBullet.Systems
                 Position = position,
                 Radius = size * 0.7f,
                 Price = price,
+                Item = item,
             });
         }
 

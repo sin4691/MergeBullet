@@ -84,5 +84,9 @@ namespace MergeBullet.Components
         public float ChainRange;
         public float ChainDamage;
         public float IdleLifetime;
+        // 던전 아이템이 바꾸는 값들
+        public float InvulnerableDuration;
+        public float DodgeDuration;
+        public float DodgeCooldown;
     }
 }

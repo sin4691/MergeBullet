@@ -311,7 +311,8 @@ namespace MergeBullet.UI
                 return;
             }
             _minimap.Show(em.GetBuffer<DungeonRoom>(entity, true), dungeon);
-            _shopHud.Show(dungeon, _pickupQuery);
+            uint owned = em.HasComponent<PlayerItems>(entity) ? em.GetComponentData<PlayerItems>(entity).Owned : 0u;
+            _shopHud.Show(dungeon, _pickupQuery, owned);
         }
 
         void ShowStats(GameStats stats)

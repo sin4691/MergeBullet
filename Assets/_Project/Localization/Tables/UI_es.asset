@@ -446,6 +446,102 @@ MonoBehaviour:
     m_Localized: "Duraci\xF3n de bala +{0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Localized: Caja de aumento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Localized: Elige un aumento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Localized: "Coraz\xF3n de repuesto"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Localized: "PS m\xE1x. +{0}, curaci\xF3n total"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Localized: Botas ligeras
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Localized: Velocidad +{0}, recarga de rodar -{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Localized: Muelle de gatillo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Localized: Intervalo de disparo -{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Localized: Piedra de afilar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Localized: "Da\xF1o +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Localized: Bobina aceleradora
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Localized: Velocidad de bala +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Localized: "Anillo im\xE1n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Localized: Alcance de recogida +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Localized: Reloj de arena
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Localized: "Duraci\xF3n de bala +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Localized: "N\xFAcleo de choque"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Localized: "Efecto de nivel m\xE1x. x{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Localized: Piel de hierro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Localized: "Invulnerabilidad tras golpe +{0}, PS m\xE1x. +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Localized: Moneda de la suerte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Localized: "Monedas +{0}, prob. de llave y coraz\xF3n +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Localized: "Paso sombr\xEDo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Localized: Tiempo de rodar (invulnerable) +{0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

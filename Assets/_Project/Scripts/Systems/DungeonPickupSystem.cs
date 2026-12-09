@@ -8,7 +8,8 @@ namespace MergeBullet.Systems
     /// <summary>
     /// 던전 바닥의 줍는 것. 플레이어가 닿으면:
     /// - 하트: 체력 회복 (가득이면 줍지 않고 남겨 둔다 → 나중에 돌아와서 먹을 수 있다)
-    /// - 아이템: 증강 선택 하나 (PlayerProgress.BonusAugments → ProgressionSystem이 선택지를 연다)
+    /// - 아이템: 증강 상자면 증강 선택 하나 (PlayerProgress.BonusAugments), 나머지는 PlayerItems에 표시해
+    ///   ProgressionSystem이 다음 프레임에 능력치에 적용한다. 행운 동전의 코인은 여기서 바로 준다
     /// - 코인·열쇠: DungeonState의 지갑에 하나씩
     /// 상점 물건(Price > 0)은 코인이 모자라면 닿아도 줍지 않고, 사면 코인을 뺀다.
     /// 줍는 것은 한 층에 몇 개뿐이라 메인 스레드에서 훑는다. 위치는 DungeonPickup에 따로 두어 LocalTransform을 읽지 않으므로
@@ -59,8 +60,18 @@ namespace MergeBullet.Systems
                 }
                 else if (type == DungeonPickupType.Item)
                 {
-                    RefRW<PlayerProgress> progress = SystemAPI.GetSingletonRW<PlayerProgress>();
-                    progress.ValueRW.BonusAugments++;
+                    DungeonItemType item = pickup.ValueRO.Item;
+                    if (item == DungeonItemType.AugmentBox)
+                        SystemAPI.GetSingletonRW<PlayerProgress>().ValueRW.BonusAugments++;
+                    else if (SystemAPI.HasSingleton<PlayerItems>())
+                    {
+                        RefRW<PlayerItems> items = SystemAPI.GetSingletonRW<PlayerItems>();
+                        uint bit = 1u << (int)item;
+                        items.ValueRW.Owned |= bit;
+                        items.ValueRW.Pending |= bit;
+                    }
+                    if (item == DungeonItemType.LuckyCoin && hasWallet)
+                        SystemAPI.GetSingletonRW<DungeonState>().ValueRW.Coins += ItemTuning.LuckyCoinCoins;
                 }
                 else if (!hasWallet) continue;
 
@@ -77,7 +88,7 @@ namespace MergeBullet.Systems
                     Type = EffectType.Merge,
                     Position = pickup.ValueRO.Position,
                     Size = 1f,
-                    Color = DungeonLayout.PickupColor(type),
+                    Color = type == DungeonPickupType.Item ? DungeonLayout.ItemColorOf(pickup.ValueRO.Item) : DungeonLayout.PickupColor(type),
                 });
                 ecb.DestroyEntity(entity);
             }

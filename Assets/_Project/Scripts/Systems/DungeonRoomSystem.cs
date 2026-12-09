@@ -153,12 +153,13 @@ namespace MergeBullet.Systems
             SpawnGems(ref state, settings, room.Center, settings.RewardGems, ref dungeon.ValueRW.Random, ecb);
             // 보상은 가운데 십자 통로에 놓는다 (장애물이 비워 두는 자리라 막히지 않는다)
             ref Random random = ref dungeon.ValueRW.Random;
-            if (room.Type != DungeonRoomType.Boss && random.NextFloat() < settings.HeartChance)
+            float luck = SystemAPI.TryGetSingleton(out PlayerItems owned) && owned.Has(DungeonItemType.LuckyCoin) ? ItemTuning.LuckyCoinChance : 0f;
+            if (room.Type != DungeonRoomType.Boss && random.NextFloat() < settings.HeartChance + luck)
                 SpawnPickup(ref state, settings, DungeonPickupType.Heart, room.Center + new float2(0f, -1f), 0, ecb);
             int coins = random.NextInt(settings.MinRoomCoins, settings.MaxRoomCoins + 1);
             for (int i = 0; i < coins; i++)
                 SpawnPickup(ref state, settings, DungeonPickupType.Coin, room.Center + new float2((i - (coins - 1) * 0.5f) * 0.9f, 1f), 0, ecb);
-            if (random.NextFloat() < settings.KeyChance)
+            if (random.NextFloat() < settings.KeyChance + luck)
                 SpawnPickup(ref state, settings, DungeonPickupType.Key, room.Center + new float2(1.5f, -1f), 0, ecb);
 
             if (room.Type != DungeonRoomType.Boss) return;

@@ -92,6 +92,7 @@ namespace MergeBullet.Authoring
                     GemPrefab = Prefab(authoring.GemPrefab),
                 });
                 AddComponent(entity, new DungeonState { Floor = 1, Regenerate = true, CurrentRoom = -1, ActiveRoom = -1 });
+                AddComponent(entity, new PlayerItems());
                 AddBuffer<DungeonRoom>(entity);
                 AddBuffer<DungeonWall>(entity);
             }

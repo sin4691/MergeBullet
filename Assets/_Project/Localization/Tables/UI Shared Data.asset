@@ -443,6 +443,102 @@ MonoBehaviour:
     m_Key: upgrade.Duration.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Key: item.AugmentBox.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Key: item.AugmentBox.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Key: item.SpareHeart.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Key: item.SpareHeart.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Key: item.LightBoots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Key: item.LightBoots.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Key: item.TriggerSpring.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Key: item.TriggerSpring.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Key: item.Whetstone.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Key: item.Whetstone.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Key: item.SpeedCoil.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Key: item.SpeedCoil.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Key: item.MagnetRing.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Key: item.MagnetRing.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Key: item.Hourglass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Key: item.Hourglass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Key: item.ShockCore.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Key: item.ShockCore.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Key: item.IronSkin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Key: item.IronSkin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Key: item.LuckyCoin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Key: item.LuckyCoin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Key: item.ShadowStep.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Key: item.ShadowStep.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

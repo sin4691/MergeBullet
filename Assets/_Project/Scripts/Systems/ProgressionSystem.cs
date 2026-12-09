@@ -19,6 +19,25 @@ namespace MergeBullet.Systems
         public const float DurationBonus = 0.20f;          // 원래 총알 지속 시간의 +20%
     }
 
+    /// <summary>던전 아이템 수치. ProgressionSystem·DungeonPickupSystem이 적용하고, HUD가 같은 값으로 설명 문구를 만든다.</summary>
+    public static class ItemTuning
+    {
+        public const float SpareHeartHealth = 25f;         // 여분 심장: 최대 체력 +25, 모두 회복
+        public const float LightBootsSpeed = 0.20f;        // 가벼운 장화: 이동 속도 +20%
+        public const float LightBootsCooldown = 0.7f;      //   구르기 대기 -30%
+        public const float TriggerSpringInterval = 0.8f;   // 방아쇠 용수철: 발사 간격 -20%
+        public const float WhetstoneDamage = 0.40f;        // 숫돌: 피해 +40%
+        public const float SpeedCoilSpeed = 0.30f;         // 가속 코일: 총알 속도 +30%
+        public const float MagnetRingRadius = 1.0f;        // 자석 반지: 젬 자석 범위 +100%
+        public const float HourglassLifetime = 0.5f;       // 모래시계: 총알 지속 시간 +50%
+        public const float ShockCoreEffect = 1.5f;         // 충격 코어: 최대 레벨 효과 1.5배
+        public const float IronSkinInvulnerable = 1.6f;    // 철갑: 맞은 뒤 무적 시간 1.6배
+        public const float IronSkinHealth = 10f;           //   최대 체력 +10
+        public const int LuckyCoinCoins = 5;               // 행운 동전: 코인 +5
+        public const float LuckyCoinChance = 0.15f;        //   열쇠·하트가 떨어질 확률 +15%p
+        public const float ShadowStepDuration = 1.5f;      // 그림자 걸음: 구르기(무적) 시간 1.5배
+    }
+
     /// <summary>
     /// 증강 수치. ProgressionSystem이 고를 때 한 번 적용하고, HUD가 같은 값으로 설명 문구를 만든다.
     /// 배율은 고른 순간의 값에 곱한다 (그 뒤 일반 강화는 기본 능력치 기준으로 더해짐).
@@ -94,6 +113,7 @@ namespace MergeBullet.Systems
                 progress.ValueRW.PrevLevelXp = 0;
                 progress.ValueRW.NextLevelXp = progress.ValueRO.FirstStep;
                 progress.ValueRW.BonusAugments = 0;
+                if (SystemAPI.HasSingleton<PlayerItems>()) SystemAPI.SetSingleton(new PlayerItems());
                 offer.ValueRW = new LevelUpOffer { Selected = -1 };
                 return;
             }
@@ -108,7 +128,21 @@ namespace MergeBullet.Systems
                 offer.ValueRW = new LevelUpOffer { Selected = -1 };
             }
 
-            // 보물 방 아이템: 레벨업과 별개로 증강 선택을 연다 (남은 증강이 없으면 일반 강화)
+            // 던전에서 주운 아이템 효과 (줍기는 DungeonPickupSystem이 Pending에 표시만 한다)
+            if (SystemAPI.HasSingleton<PlayerItems>())
+            {
+                RefRW<PlayerItems> items = SystemAPI.GetSingletonRW<PlayerItems>();
+                uint pending = items.ValueRO.Pending;
+                items.ValueRW.Pending = 0;
+                for (int i = 0; pending != 0 && i < (int)DungeonItemType.Count; i++)
+                {
+                    if ((pending & (1u << i)) == 0) continue;
+                    pending &= ~(1u << i);
+                    ApplyItem(ref state, (DungeonItemType)i, baseStats.ValueRO);
+                }
+            }
+
+            // 증강 상자: 레벨업과 별개로 증강 선택을 연다 (남은 증강이 없으면 일반 강화)
             PlayerProgress p = progress.ValueRO;
             if (p.BonusAugments > 0)
             {
@@ -237,6 +271,12 @@ namespace MergeBullet.Systems
             stats.ChainRange = effect.ChainRange * bonus.EffectRadiusMultiplier;
             stats.ChainDamage = effect.ChainDamage;
             stats.IdleLifetime = SystemAPI.TryGetSingleton(out BulletIdleSettings idle) ? idle.Lifetime * bonus.DurationMultiplier : 0f;
+            stats.InvulnerableDuration = SystemAPI.GetSingleton<PlayerHealth>().InvulnerableDuration;
+            if (SystemAPI.TryGetSingleton(out PlayerDodge dodge))
+            {
+                stats.DodgeDuration = dodge.Duration;
+                stats.DodgeCooldown = dodge.Cooldown;
+            }
             stats.Captured = true;
 
             RestoreBaseStats(ref state, stats);
@@ -254,6 +294,13 @@ namespace MergeBullet.Systems
             SystemAPI.GetSingletonRW<Player>().ValueRW.MoveSpeed = stats.MoveSpeed;
             // 현재 체력은 GameFlowSystem이 Max로 채운다
             SystemAPI.GetSingletonRW<PlayerHealth>().ValueRW.Max = stats.MaxHealth;
+            SystemAPI.GetSingletonRW<PlayerHealth>().ValueRW.InvulnerableDuration = stats.InvulnerableDuration;
+            if (SystemAPI.HasSingleton<PlayerDodge>())
+            {
+                RefRW<PlayerDodge> dodge = SystemAPI.GetSingletonRW<PlayerDodge>();
+                dodge.ValueRW.Duration = stats.DodgeDuration;
+                dodge.ValueRW.Cooldown = stats.DodgeCooldown;
+            }
             RefRW<BulletLevelSettings> levels = SystemAPI.GetSingletonRW<BulletLevelSettings>();
             levels.ValueRW.BaseDamage = stats.BulletDamage;
             levels.ValueRW.MaxLevel = stats.MaxLevel;
@@ -335,6 +382,59 @@ namespace MergeBullet.Systems
             effect.ValueRW.Damage *= factor;
             effect.ValueRW.ChainDamage *= factor;
             effect.ValueRW.ChainRange *= math.sqrt(factor);
+        }
+
+        // 던전 아이템 하나를 적용한다. 증강과 달리 대가 없이 이득만 (구하기 어렵다: 보물 방·상점)
+        void ApplyItem(ref SystemState state, DungeonItemType type, in BaseStats stats)
+        {
+            switch (type)
+            {
+                case DungeonItemType.SpareHeart:
+                {
+                    RefRW<PlayerHealth> health = SystemAPI.GetSingletonRW<PlayerHealth>();
+                    health.ValueRW.Max += ItemTuning.SpareHeartHealth;
+                    health.ValueRW.Value = health.ValueRO.Max;
+                    break;
+                }
+                case DungeonItemType.LightBoots:
+                    SystemAPI.GetSingletonRW<Player>().ValueRW.MoveSpeed += stats.MoveSpeed * ItemTuning.LightBootsSpeed;
+                    if (SystemAPI.HasSingleton<PlayerDodge>())
+                        SystemAPI.GetSingletonRW<PlayerDodge>().ValueRW.Cooldown *= ItemTuning.LightBootsCooldown;
+                    break;
+                case DungeonItemType.TriggerSpring:
+                    SystemAPI.GetSingletonRW<AutoFire>().ValueRW.Interval *= ItemTuning.TriggerSpringInterval;
+                    break;
+                case DungeonItemType.Whetstone:
+                    SystemAPI.GetSingletonRW<BulletLevelSettings>().ValueRW.BaseDamage += stats.BulletDamage * ItemTuning.WhetstoneDamage;
+                    break;
+                case DungeonItemType.SpeedCoil:
+                    SystemAPI.GetSingletonRW<AutoFire>().ValueRW.BulletSpeed += stats.BulletSpeed * ItemTuning.SpeedCoilSpeed;
+                    break;
+                case DungeonItemType.MagnetRing:
+                    if (SystemAPI.HasSingleton<GemCollector>())
+                        SystemAPI.GetSingletonRW<GemCollector>().ValueRW.MagnetRadius += stats.MagnetRadius * ItemTuning.MagnetRingRadius;
+                    break;
+                case DungeonItemType.Hourglass:
+                    if (SystemAPI.HasSingleton<BulletIdleSettings>())
+                        SystemAPI.GetSingletonRW<BulletIdleSettings>().ValueRW.Lifetime += stats.IdleLifetime * ItemTuning.HourglassLifetime;
+                    break;
+                case DungeonItemType.ShockCore:
+                    ScaleMaxLevelEffect(ref state, ItemTuning.ShockCoreEffect);
+                    break;
+                case DungeonItemType.IronSkin:
+                {
+                    RefRW<PlayerHealth> health = SystemAPI.GetSingletonRW<PlayerHealth>();
+                    health.ValueRW.InvulnerableDuration *= ItemTuning.IronSkinInvulnerable;
+                    health.ValueRW.Max += ItemTuning.IronSkinHealth;
+                    health.ValueRW.Value = math.min(health.ValueRO.Value + ItemTuning.IronSkinHealth, health.ValueRO.Max);
+                    break;
+                }
+                case DungeonItemType.ShadowStep:
+                    if (SystemAPI.HasSingleton<PlayerDodge>())
+                        SystemAPI.GetSingletonRW<PlayerDodge>().ValueRW.Duration *= ItemTuning.ShadowStepDuration;
+                    break;
+                // AugmentBox·LuckyCoin은 줍는 순간 DungeonPickupSystem이 처리한다 (증강 선택 열기, 코인)
+            }
         }
 
         void ApplyUpgrade(ref SystemState state, UpgradeType type, in BaseStats stats)

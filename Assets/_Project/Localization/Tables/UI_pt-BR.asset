@@ -446,6 +446,102 @@ MonoBehaviour:
     m_Localized: "Dura\xE7\xE3o da bala +{0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Localized: Caixa de aumento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Localized: Escolha um aumento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Localized: "Cora\xE7\xE3o reserva"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Localized: "PV m\xE1x. +{0}, cura total"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Localized: Botas leves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Localized: Velocidade +{0}, recarga de rolar -{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Localized: Mola do gatilho
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Localized: Intervalo de tiro -{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Localized: Pedra de amolar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Localized: Dano +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Localized: Bobina aceleradora
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Localized: Velocidade da bala +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Localized: "Anel magn\xE9tico"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Localized: Alcance de coleta +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Localized: Ampulheta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Localized: "Dura\xE7\xE3o da bala +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Localized: "N\xFAcleo de choque"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Localized: "Efeito de n\xEDvel m\xE1x. x{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Localized: Pele de ferro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Localized: "Invulnerabilidade ap\xF3s golpe +{0}, PV m\xE1x. +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Localized: Moeda da sorte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Localized: "Moedas +{0}, chance de chave e cora\xE7\xE3o +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Localized: Passo sombrio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Localized: "Tempo de rolar (invulner\xE1vel) +{0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
