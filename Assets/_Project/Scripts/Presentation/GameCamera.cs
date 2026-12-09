@@ -50,15 +50,9 @@ namespace MergeBullet.Presentation
             float size = Mathf.Max(view.HalfSize.y, view.HalfSize.x / aspect);
             Vector2 center = new Vector2(view.Center.x, view.Center.y);
 
-            // 던전이면 화면비가 달라도 방 하나(벽 포함)보다 넓게 보이지 않게 → 옆방이 비치지 않는다.
-            // 위치는 CameraFollowSystem이 이미 방 안으로 부드럽게 옮겨 두므로 여기선 크기만 줄인다
-            if (_dungeonQuery.TryGetSingleton(out DungeonSettings dungeon))
-            {
-                Vector2 roomHalf = new Vector2(dungeon.Pitch.x, dungeon.Pitch.y) * 0.5f;
-                size = Mathf.Min(size, roomHalf.y, roomHalf.x / aspect);
-            }
-
-            if (_arenaQuery.TryGetSingleton(out ArenaBounds arena))
+            // 던전이면 CameraView가 이미 방 하나(벽 포함)라 위 계산으로 방 전체가 화면에 들어온다.
+            // 화면비가 방과 다르면 남는 쪽에 옆방 벽이 조금 비치지만, 방을 잘라 보이지 않게 하는 쪽이 낫다
+            if (_dungeonQuery.IsEmptyIgnoreFilter && _arenaQuery.TryGetSingleton(out ArenaBounds arena))
             {
                 // 벽까지만 보이게: 보이는 넓이가 (아레나 + 벽)보다 크면 줄이고, 카메라가 벽 너머로 가지 않게 위치를 자른다
                 Vector2 limit = new Vector2(arena.HalfSize.x, arena.HalfSize.y) + Vector2.one * WallMargin;
