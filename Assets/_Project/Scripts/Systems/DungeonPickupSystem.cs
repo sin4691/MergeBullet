@@ -9,6 +9,8 @@ namespace MergeBullet.Systems
     /// 던전 바닥의 줍는 것. 플레이어가 닿으면:
     /// - 하트: 체력 회복 (가득이면 줍지 않고 남겨 둔다 → 나중에 돌아와서 먹을 수 있다)
     /// - 아이템: 증강 선택 하나 (PlayerProgress.BonusAugments → ProgressionSystem이 선택지를 연다)
+    /// - 코인·열쇠: DungeonState의 지갑에 하나씩
+    /// 상점 물건(Price > 0)은 코인이 모자라면 닿아도 줍지 않고, 사면 코인을 뺀다.
     /// 줍는 것은 한 층에 몇 개뿐이라 메인 스레드에서 훑는다. 위치는 DungeonPickup에 따로 두어 LocalTransform을 읽지 않으므로
     /// 이동 잡을 기다리지 않는다. 체력은 피해 잡이 쓰는 값이라 실제로 주울 때만 읽고 쓴다 (그때만 잠깐 기다림).
     /// </summary>
@@ -43,16 +45,31 @@ namespace MergeBullet.Systems
                 float reach = pickup.ValueRO.Radius + playerRadius;
                 if (math.distancesq(player, pickup.ValueRO.Position) > reach * reach) continue;
 
-                if (pickup.ValueRO.Type == DungeonPickupType.Heart)
+                // 코인·열쇠·가격은 던전 지갑(DungeonState, 메인 스레드 시스템만 쓴다)에서
+                int price = pickup.ValueRO.Price;
+                bool hasWallet = SystemAPI.HasSingleton<DungeonState>();
+                if (price > 0 && (!hasWallet || SystemAPI.GetSingleton<DungeonState>().Coins < price)) continue;
+
+                DungeonPickupType type = pickup.ValueRO.Type;
+                if (type == DungeonPickupType.Heart)
                 {
                     RefRW<PlayerHealth> health = SystemAPI.GetSingletonRW<PlayerHealth>();
                     if (health.ValueRO.Value >= health.ValueRO.Max) continue;
                     health.ValueRW.Value = math.min(health.ValueRO.Max, health.ValueRO.Value + heal);
                 }
-                else
+                else if (type == DungeonPickupType.Item)
                 {
                     RefRW<PlayerProgress> progress = SystemAPI.GetSingletonRW<PlayerProgress>();
                     progress.ValueRW.BonusAugments++;
+                }
+                else if (!hasWallet) continue;
+
+                if (hasWallet)
+                {
+                    RefRW<DungeonState> wallet = SystemAPI.GetSingletonRW<DungeonState>();
+                    wallet.ValueRW.Coins -= price;
+                    if (type == DungeonPickupType.Coin) wallet.ValueRW.Coins++;
+                    else if (type == DungeonPickupType.Key) wallet.ValueRW.Keys++;
                 }
 
                 SystemAPI.GetSingletonBuffer<EffectEvent>().Add(new EffectEvent
@@ -60,7 +77,7 @@ namespace MergeBullet.Systems
                     Type = EffectType.Merge,
                     Position = pickup.ValueRO.Position,
                     Size = 1f,
-                    Color = pickup.ValueRO.Type == DungeonPickupType.Heart ? DungeonLayout.HeartColor : DungeonLayout.ItemColor,
+                    Color = DungeonLayout.PickupColor(type),
                 });
                 ecb.DestroyEntity(entity);
             }

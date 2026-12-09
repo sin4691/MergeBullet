@@ -10,7 +10,8 @@ namespace MergeBullet.Systems
     /// <summary>
     /// 층 하나를 만든다 (처음·재시작·다음 층일 때만, 프레임 맨 앞에서).
     /// 1) 격자 위에 방을 퍼뜨린다: 시작 방(원점)에서 너비 우선으로 옆 칸을 붙이되, 이미 다른 방과 닿는 칸은 건너뛰어
-    ///    방들이 나무 모양(고리 없음)으로 갈라지게 한다 → 막다른 방이 생기고, 시작에서 가장 먼 막다른 방이 보스 방, 다른 하나가 보물 방
+    ///    방들이 나무 모양(고리 없음)으로 갈라지게 한다 → 막다른 방이 생기고, 시작에서 가장 먼 막다른 방이 보스 방,
+    ///    나머지 막다른 방 중 하나가 보물 방, 또 하나가 상점(열쇠로 연다)
     /// 2) 방마다 바닥과 네 벽을 깐다. 옆방이 있는 쪽 벽은 가운데를 비워 문 자리를 둔다
     /// 3) 늘 서 있는 벽 목록(DungeonWall)과 바깥 경계(ArenaBounds)를 정하고, 충돌용 WallBox를 다시 만든다
     /// 구조 변경(엔티티 수백 개 생성·삭제)이 몰려 있지만 층마다 한 번이라 메인 스레드에서 바로 한다.
@@ -20,7 +21,7 @@ namespace MergeBullet.Systems
     [UpdateAfter(typeof(GameFlowSystem))]
     public partial struct DungeonGenerateSystem : ISystem
     {
-        // 레이아웃이 조건(방 수·막다른 방 2개)을 못 채우면 다시 뽑는 최대 횟수
+        // 레이아웃이 조건(방 수·막다른 방 3개)을 못 채우면 다시 뽑는 최대 횟수
         const int MaxAttempts = 200;
         // 이웃 칸을 붙일 확률. 낮을수록 길쭉하게 뻗는다
         const float GrowChance = 0.5f;
@@ -107,10 +108,20 @@ namespace MergeBullet.Systems
             }
             SystemAPI.SetSingleton(new ArenaBounds { Center = (min + max) * 0.5f, HalfSize = (max - min) * 0.5f });
 
-            DungeonLayout.RebuildWallBoxes(SystemAPI.GetSingletonBuffer<WallBox>(), wallBuffer, settings, false, default);
+            rooms = state.EntityManager.GetBuffer<DungeonRoom>(dungeonEntity); // 엔티티를 만든 뒤라 다시 얻는다
+            wallBuffer = state.EntityManager.GetBuffer<DungeonWall>(dungeonEntity);
+            DungeonLayout.RebuildWallBoxes(SystemAPI.GetSingletonBuffer<WallBox>(), wallBuffer, settings, rooms, -1);
+
+            int clearable = 0;
+            for (int i = 0; i < roomCopy.Length; i++)
+                if (roomCopy[i].Type != DungeonRoomType.Start && roomCopy[i].Type != DungeonRoomType.Shop) clearable++;
 
             SystemAPI.SetSingleton(new DungeonState
             {
+                // 코인·열쇠는 층을 넘어 이어진다 (판을 다시 시작하면 GameFlowSystem이 DungeonState를 통째로 새로 만든다)
+                Coins = dungeon.Coins,
+                Keys = dungeon.Keys,
+                ClearableRooms = clearable,
                 Floor = dungeon.Floor,
                 CurrentRoom = 0,
                 CurrentRoomCenter = float2.zero,
@@ -122,7 +133,7 @@ namespace MergeBullet.Systems
 
         /// <summary>
         /// 시작 칸에서 너비 우선으로 퍼진다. 새 칸은 부모 하나와만 닿아야 해서(이웃이 둘 이상이면 건너뜀) 고리가 생기지 않고,
-        /// 그래서 depth(시작에서 문 몇 개 거리)가 곧 최단 거리다. 막다른 방이 2개 이상 나올 때까지 다시 뽑는다.
+        /// 그래서 depth(시작에서 문 몇 개 거리)가 곧 최단 거리다. 막다른 방이 3개 이상 나올 때까지 다시 뽑는다.
         /// </summary>
         static void BuildLayout(ref Random random, int target, NativeList<int2> cells, NativeList<int> depths)
         {
@@ -144,12 +155,13 @@ namespace MergeBullet.Systems
                         depths.Add(depths[i] + 1);
                     }
                 }
-                if (cells.Length >= target && CountDeadEnds(cells) >= 2) return;
+                // 보스·보물·상점 = 막다른 방 3개
+                if (cells.Length >= target && CountDeadEnds(cells) >= 3) return;
             }
             // 여기까지 오는 일은 거의 없지만, 와도 마지막 배치(방 1개 이상)로 진행한다
         }
 
-        // 보스 방: 시작에서 가장 먼 막다른 방. 보물 방: 남은 막다른 방 중 하나
+        // 보스 방: 시작에서 가장 먼 막다른 방. 보물 방·상점: 남은 막다른 방 중 하나씩
         static void AssignSpecialRooms(DynamicBuffer<DungeonRoom> rooms, NativeList<int> depths, ref Random random)
         {
             int boss = -1;
@@ -171,10 +183,20 @@ namespace MergeBullet.Systems
             for (int i = deadEnds.Length - 1; i >= 0; i--)
                 if (deadEnds[i] == boss) deadEnds.RemoveAtSwapBack(i);
             if (deadEnds.Length == 0) return;
-            int treasure = deadEnds[random.NextInt(deadEnds.Length)];
+            int pick = random.NextInt(deadEnds.Length);
+            int treasure = deadEnds[pick];
+            deadEnds.RemoveAtSwapBack(pick);
             DungeonRoom treasureRoom = rooms[treasure];
             treasureRoom.Type = DungeonRoomType.Treasure;
             rooms[treasure] = treasureRoom;
+
+            if (deadEnds.Length == 0) return;
+            int shop = deadEnds[random.NextInt(deadEnds.Length)];
+            DungeonRoom shopRoom = rooms[shop];
+            shopRoom.Type = DungeonRoomType.Shop;
+            shopRoom.KeyLocked = true;
+            shopRoom.Cleared = true; // 싸움이 없는 방
+            rooms[shop] = shopRoom;
         }
 
         /// <summary>
@@ -236,6 +258,9 @@ namespace MergeBullet.Systems
                     Center = center,
                     HalfSize = halfSize,
                 });
+                // 상점 문은 열쇠로 열 때까지 닫혀 있다
+                if (room.KeyLocked || (other >= 0 && rooms[other].KeyLocked))
+                    state.EntityManager.SetComponentData(doorEntity, new PostTransformMatrix { Value = DungeonLayout.DoorScale(halfSize, true) });
                 float4 color = DungeonLayout.DoorColorFor(room.Type, other >= 0 ? rooms[other].Type : DungeonRoomType.Normal);
                 state.EntityManager.AddComponentData(doorEntity, new URPMaterialPropertyBaseColor { Value = color });
             }
@@ -261,24 +286,41 @@ namespace MergeBullet.Systems
                 }
             }
 
-            // 보물 방: 가운데에 아이템 하나 (밟으면 증강 하나를 고른다)
+            // 보물 방: 가운데에 아이템 하나 (밟으면 증강 하나를 고른다)와 열쇠 하나 (층마다 상점을 열 수 있게)
             if (room.Type == DungeonRoomType.Treasure)
-                SpawnPickup(ref state, settings, DungeonPickupType.Item, c);
+            {
+                SpawnPickup(ref state, settings, DungeonPickupType.Item, c, 0);
+                SpawnPickup(ref state, settings, DungeonPickupType.Key, c + new float2(2.5f, 0f), 0);
+            }
+
+            // 상점: 아이템·하트·열쇠를 나란히 (가격은 HUD가 물건 아래에 띄운다)
+            if (room.Type == DungeonRoomType.Shop)
+            {
+                SpawnPickup(ref state, settings, DungeonPickupType.Heart, c + new float2(-4f, 0f), settings.ShopHeartPrice);
+                SpawnPickup(ref state, settings, DungeonPickupType.Item, c, settings.ShopItemPrice);
+                SpawnPickup(ref state, settings, DungeonPickupType.Key, c + new float2(4f, 0f), settings.ShopKeyPrice);
+            }
         }
 
         /// <summary>줍는 것 하나를 놓는다. 1x1 큐브를 45도 돌린 마름모로 색만 바꿔 그린다.</summary>
-        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position)
+        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position, int price)
         {
-            float size = type == DungeonPickupType.Item ? 1f : 0.6f;
+            float size = DungeonLayout.PickupSize(type);
             Entity entity = SpawnPiece(ref state, settings.DoorPrefab, position, new float2(size), 0f);
             if (entity == Entity.Null) return;
             state.EntityManager.SetComponentData(entity, LocalTransform.FromPositionRotation(
                 new float3(position, 0.1f), quaternion.RotateZ(math.PI * 0.25f))); // 총알·적(z 0) 뒤
             state.EntityManager.AddComponentData(entity, new URPMaterialPropertyBaseColor
             {
-                Value = type == DungeonPickupType.Item ? DungeonLayout.ItemColor : DungeonLayout.HeartColor,
+                Value = DungeonLayout.PickupColor(type),
             });
-            state.EntityManager.AddComponentData(entity, new DungeonPickup { Type = type, Position = position, Radius = size * 0.7f });
+            state.EntityManager.AddComponentData(entity, new DungeonPickup
+            {
+                Type = type,
+                Position = position,
+                Radius = size * 0.7f,
+                Price = price,
+            });
         }
 
         // x0~x1, y0~y1 사각형 벽: 충돌 목록에 넣고 그림을 깐다 (좌표 순서는 상관없다)

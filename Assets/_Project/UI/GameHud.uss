@@ -608,3 +608,65 @@
     border-color: rgba(255, 255, 255, 0.5);
     border-width: 3px;
 }
+
+/* ---------- 던전 지갑 · 상점 가격 ---------- */
+
+.wallet-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+    display: none;
+}
+
+.wallet-icon {
+    width: 18px;
+    height: 18px;
+    rotate: 45deg;
+    margin-right: 8px;
+}
+
+.wallet-icon--coin {
+    width: 14px;
+    height: 14px;
+    background-color: rgb(255, 165, 40);
+}
+
+.wallet-icon--key {
+    background-color: rgb(185, 220, 255);
+    margin-left: 6px;
+}
+
+.wallet-count {
+    min-width: 48px;
+    margin: 0;
+    padding: 0;
+    font-size: 26px;
+    color: rgb(240, 240, 245);
+}
+
+.price-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.price-label {
+    position: absolute;
+    width: 80px;
+    margin-left: -40px;
+    -unity-text-align: middle-center;
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 190, 60);
+}
+
+/* 코인이 모자라면 흐리게 */
+.price-label--short {
+    color: rgba(255, 190, 60, 0.4);
+}
+
+.minimap-cell--shop {
+    border-color: rgb(185, 220, 255);
+}

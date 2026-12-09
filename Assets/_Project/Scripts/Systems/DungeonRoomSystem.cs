@@ -36,6 +36,8 @@ namespace MergeBullet.Systems
         // 그리는 깊이: 바닥(0.5)보다 앞, 총알·적(0)보다 뒤
         const float HatchDepth = 0.45f;
         const float PickupDepth = 0.1f;
+        // 잠긴 상점 문에 이만큼(몸 반지름 밖으로) 가까우면 열쇠로 연다
+        const float UnlockTolerance = 0.25f;
         // 예고 표시: 바닥 바로 위(구멍과 같은 층), 적 몸보다 조금 크게. 보스는 더 오래 예고한다
         const float TelegraphDepth = 0.45f;
         const float TelegraphScale = 1.4f;
@@ -108,6 +110,8 @@ namespace MergeBullet.Systems
                 return;
             }
 
+            TryUnlockWithKey(ref state, dungeon, rooms, settings, player, ecb);
+
             if (index < 0) return;
             DungeonRoom room = rooms[index];
             if (room.Cleared) return;
@@ -127,8 +131,8 @@ namespace MergeBullet.Systems
             dungeon.ValueRW.ActiveRoom = index;
             dungeon.ValueRW.ActiveTime = 0f;
             DungeonLayout.RebuildWallBoxes(SystemAPI.GetSingletonBuffer<WallBox>(), SystemAPI.GetSingletonBuffer<DungeonWall>(true),
-                settings, true, room);
-            SetDoors(ref state, index, true, ecb);
+                settings, rooms, index);
+            SetDoors(ref state, rooms, index, true, ecb);
 
             if (room.Type == DungeonRoomType.Boss) SpawnBoss(ref state, dungeon, room, player, ecb);
             else SpawnWave(ref state, dungeon, settings, room, player, ecb);
@@ -144,12 +148,18 @@ namespace MergeBullet.Systems
             dungeon.ValueRW.RoomsCleared++;
 
             DungeonLayout.RebuildWallBoxes(SystemAPI.GetSingletonBuffer<WallBox>(), SystemAPI.GetSingletonBuffer<DungeonWall>(true),
-                settings, false, default);
-            SetDoors(ref state, index, false, ecb);
+                settings, rooms, -1);
+            SetDoors(ref state, rooms, index, false, ecb);
             SpawnGems(ref state, settings, room.Center, settings.RewardGems, ref dungeon.ValueRW.Random, ecb);
-            // 가끔 회복 하트 (가운데 근처, 장애물은 가운데 십자 통로를 비워 두므로 막히지 않는다)
-            if (room.Type != DungeonRoomType.Boss && dungeon.ValueRW.Random.NextFloat() < settings.HeartChance)
-                SpawnPickup(ref state, settings, DungeonPickupType.Heart, room.Center + new float2(0f, -1f), ecb);
+            // 보상은 가운데 십자 통로에 놓는다 (장애물이 비워 두는 자리라 막히지 않는다)
+            ref Random random = ref dungeon.ValueRW.Random;
+            if (room.Type != DungeonRoomType.Boss && random.NextFloat() < settings.HeartChance)
+                SpawnPickup(ref state, settings, DungeonPickupType.Heart, room.Center + new float2(0f, -1f), 0, ecb);
+            int coins = random.NextInt(settings.MinRoomCoins, settings.MaxRoomCoins + 1);
+            for (int i = 0; i < coins; i++)
+                SpawnPickup(ref state, settings, DungeonPickupType.Coin, room.Center + new float2((i - (coins - 1) * 0.5f) * 0.9f, 1f), 0, ecb);
+            if (random.NextFloat() < settings.KeyChance)
+                SpawnPickup(ref state, settings, DungeonPickupType.Key, room.Center + new float2(1.5f, -1f), 0, ecb);
 
             if (room.Type != DungeonRoomType.Boss) return;
             if (dungeon.ValueRO.Floor >= settings.Floors)
@@ -170,24 +180,59 @@ namespace MergeBullet.Systems
             }
         }
 
-        // 방의 문을 닫거나(문 상자 전체) 연다(얇은 문턱). 크기만 바꾸므로 구조 변경이 없다
-        void SetDoors(ref SystemState state, int room, bool closed, EntityCommandBuffer ecb)
+        // 방의 문을 닫거나(문 상자 전체) 연다(얇은 문턱). 크기만 바꾸므로 구조 변경이 없다.
+        // 열 때도 건너편이 아직 열쇠로 잠긴 방(상점)이면 그 문은 닫힌 채로 둔다
+        void SetDoors(ref SystemState state, DynamicBuffer<DungeonRoom> rooms, int room, bool closed, EntityCommandBuffer ecb)
         {
             foreach (var (door, entity) in SystemAPI.Query<RefRO<DungeonDoor>>().WithEntityAccess())
             {
-                if (door.ValueRO.RoomA != room && door.ValueRO.RoomB != room) continue;
-                ecb.SetComponent(entity, new PostTransformMatrix { Value = DungeonLayout.DoorScale(door.ValueRO.HalfSize, closed) });
+                int a = door.ValueRO.RoomA, b = door.ValueRO.RoomB;
+                if (a != room && b != room) continue;
+                bool keyLocked = (a >= 0 && rooms[a].KeyLocked) || (b >= 0 && rooms[b].KeyLocked);
+                ecb.SetComponent(entity, new PostTransformMatrix { Value = DungeonLayout.DoorScale(door.ValueRO.HalfSize, closed || keyLocked) });
             }
         }
 
-        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position,
+        // 열쇠로 잠긴 방(상점)의 문에 열쇠를 가진 플레이어가 닿으면 열쇠 하나를 쓰고 연다.
+        // 닫힌 문은 벽이라 플레이어가 밀려나므로, 문 상자에서 몸 반지름 + 여유 안이면 닿은 것으로 본다
+        void TryUnlockWithKey(ref SystemState state, RefRW<DungeonState> dungeon, DynamicBuffer<DungeonRoom> rooms,
+            in DungeonSettings settings, float2 player, EntityCommandBuffer ecb)
+        {
+            if (dungeon.ValueRO.Keys <= 0) return;
+            float reach = (SystemAPI.TryGetSingleton(out Player body) ? body.Radius : 0.3f) + UnlockTolerance;
+            for (int i = 0; i < rooms.Length; i++)
+            {
+                DungeonRoom room = rooms[i];
+                if (!room.KeyLocked) continue;
+                for (int side = 0; side < 4; side++)
+                {
+                    if ((room.Doors & DungeonLayout.Bit(side)) == 0) continue;
+                    DungeonLayout.DoorBox(settings, room.Center, side, out float2 center, out float2 halfSize);
+                    float2 relative = player - center;
+                    float2 nearest = math.clamp(relative, -halfSize, halfSize);
+                    if (math.lengthsq(relative - nearest) > reach * reach) continue;
+
+                    dungeon.ValueRW.Keys--;
+                    room.KeyLocked = false;
+                    rooms[i] = room;
+                    DungeonLayout.RebuildWallBoxes(SystemAPI.GetSingletonBuffer<WallBox>(), SystemAPI.GetSingletonBuffer<DungeonWall>(true),
+                        settings, rooms, -1);
+                    SetDoors(ref state, rooms, i, false, ecb);
+                    if (SystemAPI.TryGetSingletonBuffer(out DynamicBuffer<EffectEvent> effects))
+                        effects.Add(new EffectEvent { Type = EffectType.Merge, Position = center, Size = 1f, Color = DungeonLayout.KeyColor });
+                    return;
+                }
+            }
+        }
+
+        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position, int price,
             EntityCommandBuffer ecb)
         {
-            float size = type == DungeonPickupType.Item ? 1f : 0.6f;
+            float size = DungeonLayout.PickupSize(type);
             Entity entity = RecordPiece(ref state, ecb, settings.DoorPrefab, position, new float2(size), math.PI * 0.25f, PickupDepth,
-                type == DungeonPickupType.Item ? DungeonLayout.ItemColor : DungeonLayout.HeartColor);
+                DungeonLayout.PickupColor(type));
             if (entity == Entity.Null) return;
-            ecb.AddComponent(entity, new DungeonPickup { Type = type, Position = position, Radius = size * 0.7f });
+            ecb.AddComponent(entity, new DungeonPickup { Type = type, Position = position, Radius = size * 0.7f, Price = price });
         }
 
         // 1x1 조각 프리팹을 늘리고 돌리고 색을 입혀 다음 프레임 시작에 놓는다

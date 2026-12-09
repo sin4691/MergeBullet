@@ -7,7 +7,7 @@ namespace MergeBullet.UI
 {
     /// <summary>
     /// HUD 오른쪽 위 던전 미니맵. 들어간 방은 칠하고, 그 옆방은 흐리게 (있다는 것만 안다). 지금 방은 흰색.
-    /// 보스·보물 방은 보이는 순간 테두리 색으로 알려 준다. 방 상태가 바뀔 때만 칸을 다시 만든다.
+    /// 보스·보물·상점 방은 보이는 순간 테두리 색으로 알려 준다. 방 상태가 바뀔 때만 칸을 다시 만든다.
     /// 방 정보(DungeonRoom)는 메인 스레드 시스템만 쓰므로 잡을 기다리지 않고 읽는다.
     /// </summary>
     public class DungeonMinimap
@@ -67,6 +67,7 @@ namespace MergeBullet.UI
                     : room.Visited ? "minimap-cell--visited" : "minimap-cell--seen");
                 if (room.Type == DungeonRoomType.Boss) cell.AddToClassList("minimap-cell--boss");
                 else if (room.Type == DungeonRoomType.Treasure) cell.AddToClassList("minimap-cell--treasure");
+                else if (room.Type == DungeonRoomType.Shop) cell.AddToClassList("minimap-cell--shop");
 
                 // 화면은 위가 +y가 아니라 아래로 늘어나므로 y를 뒤집는다
                 cell.style.left = Padding + (room.Cell.x - min.x) * (CellWidth + Gap);

@@ -28,6 +28,14 @@ namespace MergeBullet.Components
         public int GemValue;
         /// <summary>방을 깰 때 회복 하트가 떨어질 확률(0~1)과 하트 하나의 회복량.</summary>
         public float HeartChance;
+        /// <summary>방을 깰 때 떨어지는 코인 수 범위와 열쇠가 떨어질 확률.</summary>
+        public int MinRoomCoins;
+        public int MaxRoomCoins;
+        public float KeyChance;
+        /// <summary>상점 가격 (코인).</summary>
+        public int ShopItemPrice;
+        public int ShopHeartPrice;
+        public int ShopKeyPrice;
         /// <summary>적이 나오기 전 예고 시간. 보스는 1.5배.</summary>
         public float SpawnWarningTime;
         public float HeartHeal;
@@ -67,6 +75,12 @@ namespace MergeBullet.Components
         public float2 HatchPosition;
         public int RoomsCleared;
         public int RoomCount;
+        /// <summary>깨야 하는 방 수 (시작·상점 방 제외). 난이도 진행도의 분모.</summary>
+        public int ClearableRooms;
+        /// <summary>이번 판 코인 (상점에서 쓴다). 층이 바뀌어도 남고, 판을 다시 시작하면 0.</summary>
+        public int Coins;
+        /// <summary>이번 판 열쇠 (상점 문을 연다).</summary>
+        public int Keys;
         public Random Random;
     }
 
@@ -76,6 +90,8 @@ namespace MergeBullet.Components
         Start,
         Boss,
         Treasure,
+        /// <summary>열쇠로 여는 방. 코인으로 물건을 산다.</summary>
+        Shop,
     }
 
     /// <summary>방 하나 (DungeonState와 같은 엔티티의 버퍼). Doors는 옆방이 있는 쪽: 1 왼쪽, 2 오른쪽, 4 아래, 8 위.</summary>
@@ -88,6 +104,8 @@ namespace MergeBullet.Components
         public bool Cleared;
         /// <summary>한 번이라도 들어간 방. 미니맵은 들어간 방과 그 옆방만 보여 준다.</summary>
         public bool Visited;
+        /// <summary>열쇠가 있어야 열리는 방(상점). 문이 늘 닫혀 있고, 열쇠를 가진 채 문에 닿으면 열린다.</summary>
+        public bool KeyLocked;
     }
 
     /// <summary>항상 서 있는 벽 상자 (문 자리는 비어 있음). 전투 중이면 그 방의 문 상자를 더해 WallBox를 만든다.</summary>
@@ -131,6 +149,10 @@ namespace MergeBullet.Components
         Heart,
         /// <summary>보물 방 아이템: 증강 하나를 고른다.</summary>
         Item,
+        /// <summary>코인 1개.</summary>
+        Coin,
+        /// <summary>열쇠 1개.</summary>
+        Key,
     }
 
     /// <summary>
@@ -141,6 +163,8 @@ namespace MergeBullet.Components
         public DungeonPickupType Type;
         public float2 Position;
         public float Radius;
+        /// <summary>상점 물건이면 코인 가격, 아니면 0. 코인이 모자라면 닿아도 줍지 않는다.</summary>
+        public int Price;
     }
 
     /// <summary>던전이 만든 그림 조각(벽·문·바닥). 층을 다시 만들 때 모두 지운다.</summary>

@@ -79,6 +79,8 @@ namespace MergeBullet.UI
         int _shownSeconds = -1;
         int _shownFloor = -1;
         DungeonMinimap _minimap;
+        DungeonShopHud _shopHud;
+        EntityQuery _pickupQuery;
         int _shownKills = -1;
         int _shownLevel = -1;
         bool _shownGameOver;
@@ -134,6 +136,7 @@ namespace MergeBullet.UI
             _lobbyButton.clicked += GoToLobby;
 
             _minimap = new DungeonMinimap(root.Q("minimap"));
+            _shopHud = new DungeonShopHud(root);
             _pause = root.Q("pause");
             _settings = new SettingsPanel(root.Q("pause-settings"));
             root.Q<Button>("pause-button").clicked += () => SetPaused(true);
@@ -250,6 +253,7 @@ namespace MergeBullet.UI
             _offerQuery = em.CreateEntityQuery(typeof(LevelUpOffer));
             _bossQuery = em.CreateEntityQuery(typeof(Boss), typeof(Enemy), typeof(EnemyHealth));
             _dungeonQuery = em.CreateEntityQuery(typeof(DungeonState));
+            _pickupQuery = em.CreateEntityQuery(typeof(DungeonPickup));
             return true;
         }
 
@@ -295,6 +299,7 @@ namespace MergeBullet.UI
             if (!_dungeonQuery.TryGetSingletonEntity<DungeonState>(out Entity entity))
             {
                 _minimap.Hide();
+                _shopHud.Hide();
                 return;
             }
             EntityManager em = _world.EntityManager;
@@ -302,9 +307,11 @@ namespace MergeBullet.UI
             if (dungeon.RoomCount == 0 || !em.HasBuffer<DungeonRoom>(entity))
             {
                 _minimap.Hide();
+                _shopHud.Hide();
                 return;
             }
             _minimap.Show(em.GetBuffer<DungeonRoom>(entity, true), dungeon);
+            _shopHud.Show(dungeon, _pickupQuery);
         }
 
         void ShowStats(GameStats stats)

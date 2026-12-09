@@ -33,7 +33,7 @@ namespace MergeBullet.Systems
             if (SystemAPI.TryGetSingleton(out DungeonState dungeon) && SystemAPI.TryGetSingleton(out DungeonSettings dungeonSettings))
             {
                 // 시작 방은 처음부터 깨진 상태라 세지 않는다 (그래야 마지막 층 마지막 방에서 1이 된다)
-                float floorProgress = dungeon.RoomCount > 1 ? (float)dungeon.RoomsCleared / (dungeon.RoomCount - 1) : 0f;
+                float floorProgress = dungeon.ClearableRooms > 0 ? math.saturate((float)dungeon.RoomsCleared / dungeon.ClearableRooms) : 0f;
                 t = math.saturate((dungeon.Floor - 1 + floorProgress) / math.max(dungeonSettings.Floors, 1));
             }
 

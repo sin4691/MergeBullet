@@ -39,6 +39,15 @@ namespace MergeBullet.Authoring
         // 방을 깰 때 회복 하트가 떨어질 확률과 하트 하나의 회복량 (최대 체력 100 기준)
         [Range(0f, 1f)] public float HeartChance = 0.35f;
         [Min(0f)] public float HeartHeal = 20f;
+        // 방을 깰 때 코인 개수(최소~최대)와 열쇠 확률. 보물 방에는 열쇠가 하나 늘 있다
+        [Min(0)] public int MinRoomCoins = 1;
+        [Min(0)] public int MaxRoomCoins = 3;
+        [Range(0f, 1f)] public float KeyChance = 0.15f;
+
+        [Header("Shop")]
+        [Min(0)] public int ShopItemPrice = 7;
+        [Min(0)] public int ShopHeartPrice = 3;
+        [Min(0)] public int ShopKeyPrice = 5;
 
         [Header("Prefabs")]
         public GameObject WallPrefab;
@@ -68,6 +77,12 @@ namespace MergeBullet.Authoring
                     GemValue = authoring.GemValue,
                     HeartChance = authoring.HeartChance,
                     SpawnWarningTime = authoring.SpawnWarningTime,
+                    MinRoomCoins = authoring.MinRoomCoins,
+                    MaxRoomCoins = math.max(authoring.MinRoomCoins, authoring.MaxRoomCoins),
+                    KeyChance = authoring.KeyChance,
+                    ShopItemPrice = authoring.ShopItemPrice,
+                    ShopHeartPrice = authoring.ShopHeartPrice,
+                    ShopKeyPrice = authoring.ShopKeyPrice,
                     HeartHeal = authoring.HeartHeal,
                     Seed = authoring.Seed,
                     WallPrefab = Prefab(authoring.WallPrefab),

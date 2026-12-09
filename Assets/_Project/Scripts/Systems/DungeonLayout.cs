@@ -16,6 +16,8 @@ namespace MergeBullet.Systems
         public static readonly float4 TreasureDoorColor = new float4(1f, 0.8f, 0.2f, 1f);
         public static readonly float4 HatchColor = new float4(0.45f, 0.3f, 0.75f, 1f);
         public static readonly float4 HeartColor = new float4(1f, 0.25f, 0.35f, 1f);
+        public static readonly float4 CoinColor = new float4(1f, 0.62f, 0.1f, 1f);
+        public static readonly float4 KeyColor = new float4(0.7f, 0.85f, 1f, 1f);
         public static readonly float4 TelegraphColor = new float4(0.95f, 0.15f, 0.2f, 1f);
         public static readonly float4 ItemColor = new float4(1f, 0.85f, 0.3f, 1f);
         // 열린 문은 지나가는 방향으로 얇은 문턱만 그린다 (방 종류를 색으로 알려 주려고 열려 있어도 보인다)
@@ -38,7 +40,29 @@ namespace MergeBullet.Systems
         {
             if (a == DungeonRoomType.Boss || b == DungeonRoomType.Boss) return BossDoorColor;
             if (a == DungeonRoomType.Treasure || b == DungeonRoomType.Treasure) return TreasureDoorColor;
+            if (a == DungeonRoomType.Shop || b == DungeonRoomType.Shop) return KeyColor;
             return DoorColor;
+        }
+
+        public static float PickupSize(DungeonPickupType type)
+        {
+            switch (type)
+            {
+                case DungeonPickupType.Item: return 1f;
+                case DungeonPickupType.Coin: return 0.4f;
+                default: return 0.6f;
+            }
+        }
+
+        public static float4 PickupColor(DungeonPickupType type)
+        {
+            switch (type)
+            {
+                case DungeonPickupType.Item: return ItemColor;
+                case DungeonPickupType.Coin: return CoinColor;
+                case DungeonPickupType.Key: return KeyColor;
+                default: return HeartColor;
+            }
         }
 
         /// <summary>방 안 장애물 배치 수. 0번은 빈 방.</summary>
@@ -101,18 +125,25 @@ namespace MergeBullet.Systems
         /// <summary>
         /// 충돌용 벽 목록 = 늘 서 있는 벽 + (전투 중이면) 그 방의 문들. 총알·플레이어·적은 이 목록 하나만 본다.
         /// </summary>
+        /// <summary>
+        /// 충돌용 벽 목록 = 늘 서 있는 벽 + 전투 중인 방(activeRoom, 없으면 -1)의 문 + 열쇠로 잠긴 방(상점)의 문.
+        /// </summary>
         public static void RebuildWallBoxes(DynamicBuffer<WallBox> boxes, DynamicBuffer<DungeonWall> walls,
-            in DungeonSettings settings, bool locked, in DungeonRoom lockedRoom)
+            in DungeonSettings settings, DynamicBuffer<DungeonRoom> rooms, int activeRoom)
         {
             boxes.Clear();
             for (int i = 0; i < walls.Length; i++)
                 boxes.Add(new WallBox { Center = walls[i].Center, HalfSize = walls[i].HalfSize, Gate = -1 });
-            if (!locked) return;
+            for (int i = 0; i < rooms.Length; i++)
+                if (i == activeRoom || rooms[i].KeyLocked) AddDoorBoxes(boxes, settings, rooms[i]);
+        }
 
+        static void AddDoorBoxes(DynamicBuffer<WallBox> boxes, in DungeonSettings settings, in DungeonRoom room)
+        {
             for (int side = 0; side < 4; side++)
             {
-                if ((lockedRoom.Doors & Bit(side)) == 0) continue;
-                DoorBox(settings, lockedRoom.Center, side, out float2 center, out float2 halfSize);
+                if ((room.Doors & Bit(side)) == 0) continue;
+                DoorBox(settings, room.Center, side, out float2 center, out float2 halfSize);
                 boxes.Add(new WallBox { Center = center, HalfSize = halfSize, Gate = -1 });
             }
         }
