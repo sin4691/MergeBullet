@@ -29,6 +29,8 @@ namespace MergeBullet.Authoring
         [Header("Combat")]
         [Min(1)] public int BaseEnemies = 6;
         [Min(0)] public int EnemiesPerFloor = 3;
+        // 방이 잠기고 적이 실제로 나오기까지 (그동안 나올 자리에 붉은 표시)
+        [Min(0f)] public float SpawnWarningTime = 0.9f;
 
         [Header("Rewards")]
         [Min(0)] public int RewardGems = 6;
@@ -65,6 +67,7 @@ namespace MergeBullet.Authoring
                     TreasureGems = authoring.TreasureGems,
                     GemValue = authoring.GemValue,
                     HeartChance = authoring.HeartChance,
+                    SpawnWarningTime = authoring.SpawnWarningTime,
                     HeartHeal = authoring.HeartHeal,
                     Seed = authoring.Seed,
                     WallPrefab = Prefab(authoring.WallPrefab),

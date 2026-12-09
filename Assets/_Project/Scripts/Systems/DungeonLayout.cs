@@ -16,6 +16,7 @@ namespace MergeBullet.Systems
         public static readonly float4 TreasureDoorColor = new float4(1f, 0.8f, 0.2f, 1f);
         public static readonly float4 HatchColor = new float4(0.45f, 0.3f, 0.75f, 1f);
         public static readonly float4 HeartColor = new float4(1f, 0.25f, 0.35f, 1f);
+        public static readonly float4 TelegraphColor = new float4(0.95f, 0.15f, 0.2f, 1f);
         public static readonly float4 ItemColor = new float4(1f, 0.85f, 0.3f, 1f);
         // 열린 문은 지나가는 방향으로 얇은 문턱만 그린다 (방 종류를 색으로 알려 주려고 열려 있어도 보인다)
         const float OpenDoorThickness = 0.15f;

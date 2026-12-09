@@ -10,7 +10,8 @@ namespace MergeBullet.Systems
 {
     /// <summary>
     /// 방 진행. 매 프레임 플레이어가 어느 방에 있는지 보고:
-    /// - 안 깬 전투 방 안쪽까지 들어오면 문을 잠그고(문 상자를 WallBox에 추가) 적을 한 번에 낸다. 보스 방이면 보스
+    /// - 안 깬 전투 방 안쪽까지 들어오면 문을 잠그고(문 상자를 WallBox에 추가) 나올 자리에 예고를 깐다 (보스 방이면 보스).
+    ///   예고가 끝나면 DungeonTelegraphSystem이 그 자리에 적을 낸다
     /// - 잠긴 방의 적이 모두 죽으면 문을 열고 보상 젬을 떨어뜨린다. 보스 방이면 잠시 뒤 다음 층, 마지막 층이면 클리어
     /// - 보물 방은 들어오기만 하면 젬 더미
     /// 잠긴 방에서는 총알도 벽과 문에 갇혀 계속 튕기니, 합성이 방 안에서 이어진다.
@@ -35,13 +36,19 @@ namespace MergeBullet.Systems
         // 그리는 깊이: 바닥(0.5)보다 앞, 총알·적(0)보다 뒤
         const float HatchDepth = 0.45f;
         const float PickupDepth = 0.1f;
+        // 예고 표시: 바닥 바로 위(구멍과 같은 층), 적 몸보다 조금 크게. 보스는 더 오래 예고한다
+        const float TelegraphDepth = 0.45f;
+        const float TelegraphScale = 1.4f;
+        const float BossWarningScale = 1.5f;
 
         EntityQuery _enemyQuery;
+        EntityQuery _telegraphQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             _enemyQuery = SystemAPI.QueryBuilder().WithAll<Enemy>().Build();
+            _telegraphQuery = SystemAPI.QueryBuilder().WithAll<SpawnTelegraph>().Build();
             state.RequireForUpdate<DungeonSettings>();
             state.RequireForUpdate<DungeonState>();
             state.RequireForUpdate<DungeonRoom>();
@@ -91,12 +98,12 @@ namespace MergeBullet.Systems
             EntityCommandBuffer ecb = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>()
                 .CreateCommandBuffer(state.WorldUnmanaged);
 
-            // 전투 중: 적이 다 없어지면 방을 깬다 (보스가 부른 졸개도 Enemy라 함께 센다)
+            // 전투 중: 적이 다 없어지면 방을 깬다 (보스가 부른 졸개도 Enemy라 함께 센다. 아직 예고 중인 적도 남은 적)
             int active = dungeon.ValueRO.ActiveRoom;
             if (active >= 0)
             {
                 dungeon.ValueRW.ActiveTime += deltaTime;
-                if (dungeon.ValueRO.ActiveTime >= ClearCheckDelay && _enemyQuery.IsEmptyIgnoreFilter)
+                if (dungeon.ValueRO.ActiveTime >= ClearCheckDelay && _enemyQuery.IsEmptyIgnoreFilter && _telegraphQuery.IsEmptyIgnoreFilter)
                     ClearRoom(ref state, dungeon, rooms, active, settings, ecb);
                 return;
             }
@@ -217,7 +224,7 @@ namespace MergeBullet.Systems
                 stats.MaxHealth *= spawner.HealthMultiplier;
                 stats.MoveSpeed *= spawner.SpeedMultiplier;
                 float2 position = PickRoomPoint(ref dungeon.ValueRW.Random, settings, room.Center, player, safe, stats.Radius, walls);
-                EnemySpawnUtility.RecordSpawn(ecb, prefab, stats, position, player);
+                RecordTelegraph(ref state, ecb, settings, prefab, stats, position, player, settings.SpawnWarningTime);
             }
         }
 
@@ -238,7 +245,32 @@ namespace MergeBullet.Systems
             DungeonSettings settings = SystemAPI.GetSingleton<DungeonSettings>();
             float2 position = PickRoomPoint(ref dungeon.ValueRW.Random, settings, room.Center, player, MinSpawnDistance * 1.5f, stats.Radius,
                 SystemAPI.GetSingletonBuffer<DungeonWall>(true).AsNativeArray());
-            EnemySpawnUtility.RecordSpawn(ecb, bossSpawner.Prefab, stats, position, player);
+            RecordTelegraph(ref state, ecb, settings, bossSpawner.Prefab, stats, position, player, settings.SpawnWarningTime * BossWarningScale);
+        }
+
+        // 적을 바로 내지 않고 나올 자리에 예고를 깐다. 시간이 다 되면 DungeonTelegraphSystem이 적으로 바꾼다.
+        // 예고 시간이 0이면 예전처럼 바로 낸다
+        void RecordTelegraph(ref SystemState state, EntityCommandBuffer ecb, in DungeonSettings settings, Entity prefab, Enemy stats,
+            float2 position, float2 player, float duration)
+        {
+            if (duration <= 0f || settings.DoorPrefab == Entity.Null)
+            {
+                EnemySpawnUtility.RecordSpawn(ecb, prefab, stats, position, player);
+                return;
+            }
+            float size = stats.Radius * 2f * TelegraphScale;
+            Entity entity = RecordPiece(ref state, ecb, settings.DoorPrefab, position, new float2(0.01f), math.PI * 0.25f, TelegraphDepth,
+                DungeonLayout.TelegraphColor);
+            ecb.AddComponent(entity, new SpawnTelegraph
+            {
+                Prefab = prefab,
+                Stats = stats,
+                Position = position,
+                FaceToward = player,
+                Duration = duration,
+                Timer = duration,
+                Size = size,
+            });
         }
 
         // 방 안 임의의 자리 중 장애물과 겹치지 않고 플레이어에서 safe 이상 떨어진 첫 자리. 못 찾으면 가장 먼 빈 후보

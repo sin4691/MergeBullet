@@ -28,6 +28,8 @@ namespace MergeBullet.Components
         public int GemValue;
         /// <summary>방을 깰 때 회복 하트가 떨어질 확률(0~1)과 하트 하나의 회복량.</summary>
         public float HeartChance;
+        /// <summary>적이 나오기 전 예고 시간. 보스는 1.5배.</summary>
+        public float SpawnWarningTime;
         public float HeartHeal;
         /// <summary>0이면 판마다 다른 배치.</summary>
         public uint Seed;
@@ -102,6 +104,25 @@ namespace MergeBullet.Components
         public int RoomB;
         public float2 Center;
         public float2 HalfSize;
+    }
+
+    /// <summary>
+    /// 적이 나올 자리 예고. 방이 잠기면 적 대신 이 표시가 먼저 깔리고, Timer가 다 되면 그 자리에 적이 나온다.
+    /// 플레이어가 어디서 나올지 보고 피하거나 미리 총알을 보낼 수 있게 한다.
+    /// </summary>
+    public struct SpawnTelegraph : IComponentData
+    {
+        public Entity Prefab;
+        /// <summary>배율까지 곱한 최종 능력치 (예고를 만들 때 정해 둔다).</summary>
+        public Enemy Stats;
+        public float2 Position;
+        /// <summary>나올 때 바라볼 곳 (예고를 깔 때의 플레이어 위치).</summary>
+        public float2 FaceToward;
+        public float Duration;
+        /// <summary>남은 시간. 0이 되면 적이 나온다.</summary>
+        public float Timer;
+        /// <summary>표시 한 변 길이 (다 차올랐을 때).</summary>
+        public float Size;
     }
 
     public enum DungeonPickupType : byte
