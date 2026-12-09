@@ -21,6 +21,7 @@ namespace MergeBullet.Presentation
         World _world;
         EntityQuery _viewQuery;
         EntityQuery _arenaQuery;
+        EntityQuery _dungeonQuery;
 
         void Awake()
         {
@@ -38,6 +39,7 @@ namespace MergeBullet.Presentation
                 _world = world;
                 _viewQuery = world.EntityManager.CreateEntityQuery(typeof(CameraView));
                 _arenaQuery = world.EntityManager.CreateEntityQuery(typeof(ArenaBounds));
+                _dungeonQuery = world.EntityManager.CreateEntityQuery(typeof(DungeonSettings));
             }
 
             // CameraView는 잡(CameraFollowJob)이 쓰므로 읽기 전에 끝낸다 (작은 잡이라 기다림이 짧다)
@@ -47,6 +49,14 @@ namespace MergeBullet.Presentation
             float aspect = _camera.aspect;
             float size = Mathf.Max(view.HalfSize.y, view.HalfSize.x / aspect);
             Vector2 center = new Vector2(view.Center.x, view.Center.y);
+
+            // 던전이면 화면비가 달라도 방 하나(벽 포함)보다 넓게 보이지 않게 → 옆방이 비치지 않는다.
+            // 위치는 CameraFollowSystem이 이미 방 안으로 부드럽게 옮겨 두므로 여기선 크기만 줄인다
+            if (_dungeonQuery.TryGetSingleton(out DungeonSettings dungeon))
+            {
+                Vector2 roomHalf = new Vector2(dungeon.Pitch.x, dungeon.Pitch.y) * 0.5f;
+                size = Mathf.Min(size, roomHalf.y, roomHalf.x / aspect);
+            }
 
             if (_arenaQuery.TryGetSingleton(out ArenaBounds arena))
             {

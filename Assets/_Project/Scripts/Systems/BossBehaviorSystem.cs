@@ -36,7 +36,7 @@ namespace MergeBullet.Systems
             new BossBehaviorJob
             {
                 DeltaTime = SystemAPI.Time.DeltaTime,
-                Arena = SystemAPI.GetSingleton<ArenaBounds>(),
+                Arena = MoveBounds(ref state),
                 Walls = SystemAPI.GetSingletonBuffer<WallBox>(true).AsNativeArray(),
                 PlayerEntity = SystemAPI.GetSingletonEntity<Player>(),
                 PlayerPositions = SystemAPI.GetComponentLookup<PlayerPosition>(true),
@@ -45,6 +45,19 @@ namespace MergeBullet.Systems
                 Ecb = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>()
                     .CreateCommandBuffer(state.WorldUnmanaged),
             }.Schedule();
+        }
+
+        // 돌진·소환 위치를 가둘 범위. 던전에서 문이 잠긴 방이면 그 방 안쪽만 (아니면 부하가 벽 너머에 나와
+        // 플레이어에게 닿지 못하고, 적이 0이 되지 않아 방이 영영 안 열린다). 아니면 아레나 전체
+        ArenaBounds MoveBounds(ref SystemState state)
+        {
+            ArenaBounds arena = SystemAPI.GetSingleton<ArenaBounds>();
+            if (!SystemAPI.TryGetSingleton(out DungeonState dungeon) || !SystemAPI.TryGetSingleton(out DungeonSettings settings)
+                || dungeon.ActiveRoom < 0)
+                return arena;
+            DynamicBuffer<DungeonRoom> rooms = SystemAPI.GetSingletonBuffer<DungeonRoom>(true);
+            if (dungeon.ActiveRoom >= rooms.Length) return arena;
+            return new ArenaBounds { Center = rooms[dungeon.ActiveRoom].Center, HalfSize = settings.RoomSize * 0.5f };
         }
     }
 
@@ -57,6 +70,7 @@ namespace MergeBullet.Systems
         const float WindupBlinkRate = 6f;
 
         public float DeltaTime;
+        /// <summary>돌진·소환이 머무는 범위. 던전이면 잠긴 방 안쪽, 아니면 아레나.</summary>
         public ArenaBounds Arena;
         [ReadOnly] public NativeArray<WallBox> Walls;
         public Entity PlayerEntity;

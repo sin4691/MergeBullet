@@ -32,7 +32,8 @@ namespace MergeBullet.Systems
             // 던전 모드: 시간 대신 몇 층의 몇 번째 방까지 왔는지로 오른다 (마지막 층 끝에서 1)
             if (SystemAPI.TryGetSingleton(out DungeonState dungeon) && SystemAPI.TryGetSingleton(out DungeonSettings dungeonSettings))
             {
-                float floorProgress = dungeon.RoomCount > 0 ? (float)dungeon.RoomsCleared / dungeon.RoomCount : 0f;
+                // 시작 방은 처음부터 깨진 상태라 세지 않는다 (그래야 마지막 층 마지막 방에서 1이 된다)
+                float floorProgress = dungeon.RoomCount > 1 ? (float)dungeon.RoomsCleared / (dungeon.RoomCount - 1) : 0f;
                 t = math.saturate((dungeon.Floor - 1 + floorProgress) / math.max(dungeonSettings.Floors, 1));
             }
 
