@@ -21,6 +21,7 @@ namespace MergeBullet.Presentation
         World _world;
         EntityQuery _viewQuery;
         EntityQuery _arenaQuery;
+        EntityQuery _dungeonQuery;
 
         void Awake()
         {
@@ -38,6 +39,7 @@ namespace MergeBullet.Presentation
                 _world = world;
                 _viewQuery = world.EntityManager.CreateEntityQuery(typeof(CameraView));
                 _arenaQuery = world.EntityManager.CreateEntityQuery(typeof(ArenaBounds));
+                _dungeonQuery = world.EntityManager.CreateEntityQuery(typeof(DungeonSettings));
             }
 
             // CameraView는 잡(CameraFollowJob)이 쓰므로 읽기 전에 끝낸다 (작은 잡이라 기다림이 짧다)
@@ -48,7 +50,9 @@ namespace MergeBullet.Presentation
             float size = Mathf.Max(view.HalfSize.y, view.HalfSize.x / aspect);
             Vector2 center = new Vector2(view.Center.x, view.Center.y);
 
-            if (_arenaQuery.TryGetSingleton(out ArenaBounds arena))
+            // 던전이면 CameraView가 이미 방 하나(벽 포함)라 위 계산으로 방 전체가 화면에 들어온다.
+            // 화면비가 방과 다르면 남는 쪽에 옆방 벽이 조금 비치지만, 방을 잘라 보이지 않게 하는 쪽이 낫다
+            if (_dungeonQuery.IsEmptyIgnoreFilter && _arenaQuery.TryGetSingleton(out ArenaBounds arena))
             {
                 // 벽까지만 보이게: 보이는 넓이가 (아레나 + 벽)보다 크면 줄이고, 카메라가 벽 너머로 가지 않게 위치를 자른다
                 Vector2 limit = new Vector2(arena.HalfSize.x, arena.HalfSize.y) + Vector2.one * WallMargin;

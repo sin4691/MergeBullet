@@ -47,6 +47,7 @@ namespace MergeBullet.UI
         EntityQuery _progressQuery;
         EntityQuery _offerQuery;
         EntityQuery _bossQuery;
+        EntityQuery _dungeonQuery;
 
         // 플레이어 발밑에서 따라가는 체력바: 머리 위보다 아래가 총알·적에 덜 가려진다
         const float HpBarGap = 0.08f;
@@ -76,6 +77,10 @@ namespace MergeBullet.UI
 
         // 값이 바뀔 때만 문자열을 새로 만든다 (매 프레임 문자열 할당 → GC 방지)
         int _shownSeconds = -1;
+        int _shownFloor = -1;
+        DungeonMinimap _minimap;
+        DungeonShopHud _shopHud;
+        EntityQuery _pickupQuery;
         int _shownKills = -1;
         int _shownLevel = -1;
         bool _shownGameOver;
@@ -98,6 +103,14 @@ namespace MergeBullet.UI
             // 휴대폰(과 에디터 시험)에서만 가상 조이스틱. 맨 앞(index 0)에 넣어야 다른 UI 뒤에 깔린다
             if (Application.isMobilePlatform || Application.isEditor)
                 hud.Insert(0, new TouchJoystick());
+            // 휴대폰: 오른쪽 아래 구르기 버튼 (키보드 Space·패드 A 대신). 누르는 순간 구른다 (손을 뗄 때가 아니라)
+            if (L10n.IsTouch)
+            {
+                var dodgeButton = new Button { text = "ROLL", focusable = false };
+                dodgeButton.AddToClassList("dodge-button");
+                dodgeButton.RegisterCallback<PointerDownEvent>(_ => VirtualStickInput.Dodge = true, TrickleDown.TrickleDown);
+                hud.Add(dodgeButton);
+            }
             // 레벨업 카드의 1/2/3 키 표시는 키보드가 없는 휴대폰에서 숨긴다
             if (L10n.IsTouch)
                 root.Query<Label>(className: "choice-key").ForEach(label => label.style.display = DisplayStyle.None);
@@ -122,6 +135,8 @@ namespace MergeBullet.UI
             _lobbyButton = root.Q<Button>("lobby-button");
             _lobbyButton.clicked += GoToLobby;
 
+            _minimap = new DungeonMinimap(root.Q("minimap"));
+            _shopHud = new DungeonShopHud(root);
             _pause = root.Q("pause");
             _settings = new SettingsPanel(root.Q("pause-settings"));
             root.Q<Button>("pause-button").clicked += () => SetPaused(true);
@@ -138,7 +153,7 @@ namespace MergeBullet.UI
             }
 
             // UIDocument가 다시 켜지면 화면이 새로 만들어지므로 다음 Update에서 전부 다시 그리게 한다
-            _shownSeconds = _shownKills = _shownLevel = -1;
+            _shownSeconds = _shownKills = _shownLevel = _shownFloor = -1;
             _shownGameOver = true;
             _shownPaused = true;
             _shownOfferLevel = int.MinValue;
@@ -170,6 +185,7 @@ namespace MergeBullet.UI
             _statsQuery.TryGetSingleton(out GameStats stats);
             ShowStats(stats);
             ShowBoss();
+            ShowMinimap();
 
             if (_progressQuery.TryGetSingleton(out PlayerProgress progress))
                 ShowLevel(progress);
@@ -236,6 +252,8 @@ namespace MergeBullet.UI
             _progressQuery = em.CreateEntityQuery(typeof(PlayerProgress));
             _offerQuery = em.CreateEntityQuery(typeof(LevelUpOffer));
             _bossQuery = em.CreateEntityQuery(typeof(Boss), typeof(Enemy), typeof(EnemyHealth));
+            _dungeonQuery = em.CreateEntityQuery(typeof(DungeonState));
+            _pickupQuery = em.CreateEntityQuery(typeof(DungeonPickup));
             return true;
         }
 
@@ -275,13 +293,39 @@ namespace MergeBullet.UI
             _levelText.text = L10n.Get("hud.level", progress.Level);
         }
 
+        // 방 정보는 메인 스레드 시스템(DungeonGenerate·DungeonRoom)만 써서 기다릴 잡이 없다
+        void ShowMinimap()
+        {
+            if (!_dungeonQuery.TryGetSingletonEntity<DungeonState>(out Entity entity))
+            {
+                _minimap.Hide();
+                _shopHud.Hide();
+                return;
+            }
+            EntityManager em = _world.EntityManager;
+            DungeonState dungeon = em.GetComponentData<DungeonState>(entity);
+            if (dungeon.RoomCount == 0 || !em.HasBuffer<DungeonRoom>(entity))
+            {
+                _minimap.Hide();
+                _shopHud.Hide();
+                return;
+            }
+            _minimap.Show(em.GetBuffer<DungeonRoom>(entity, true), dungeon);
+            uint owned = em.HasComponent<PlayerItems>(entity) ? em.GetComponentData<PlayerItems>(entity).Owned : 0u;
+            _shopHud.Show(dungeon, _pickupQuery, owned);
+        }
+
         void ShowStats(GameStats stats)
         {
             int seconds = Mathf.FloorToInt(stats.SurvivalTime);
-            if (seconds != _shownSeconds)
+            // 던전 모드면 시간 앞에 층 (예: 2F  03:15). DungeonState는 메인 스레드 시스템만 써서 기다릴 잡이 없다
+            // 층을 아직 안 만들었으면(벤치마크처럼 던전을 끈 경우) 층을 보이지 않는다
+            int floor = _dungeonQuery.TryGetSingleton(out DungeonState dungeon) && dungeon.RoomCount > 0 ? dungeon.Floor : 0;
+            if (seconds != _shownSeconds || floor != _shownFloor)
             {
                 _shownSeconds = seconds;
-                _timeText.text = FormatTime(seconds);
+                _shownFloor = floor;
+                _timeText.text = floor > 0 ? $"{floor}F  {FormatTime(seconds)}" : FormatTime(seconds);
             }
 
             if (stats.Kills != _shownKills)
@@ -306,7 +350,13 @@ namespace MergeBullet.UI
 
         void ShowLevelUp(LevelUpOffer offer, int level)
         {
-            int offerLevel = offer.Active ? level : -1;
+            // 레벨만으로 구분하면 같은 레벨에서 이어서 열린 선택지(보물 방 아이템의 증강)가 새로 그려지지 않으므로 내용도 섞는다
+            int offerLevel = offer.Active
+                ? unchecked(level * 7919 + (offer.IsAugment ? 104729 : 0)
+                    + (offer.IsAugment
+                        ? (int)offer.Augment0 * 31 + (int)offer.Augment1 * 961 + (int)offer.Augment2 * 29791
+                        : (int)offer.Choice0 * 31 + (int)offer.Choice1 * 961 + (int)offer.Choice2 * 29791))
+                : -1;
             if (offerLevel == _shownOfferLevel) return;
             _shownOfferLevel = offerLevel;
 

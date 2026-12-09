@@ -14,6 +14,12 @@ namespace MergeBullet.Authoring
         [Min(1f)] public float MaxHealth = 100f; // 사람들에게 익숙한 100 단위 (적 접촉 피해도 같은 비율)
         [Min(0f)] public float InvulnerableDuration = 0.8f;
 
+        [Header("Dodge Roll")]
+        // 0.22초 동안 초당 15칸 → 약 3.3칸을 무적으로 지나간다
+        [Min(0f)] public float DodgeSpeed = 15f;
+        [Min(0.01f)] public float DodgeDuration = 0.22f;
+        [Min(0f)] public float DodgeCooldown = 0.6f;
+
         [Header("Gem Pickup")]
         [Min(0f)] public float MagnetRadius = 2.5f;
         [Min(0.01f)] public float PickupRadius = 0.5f;
@@ -38,6 +44,12 @@ namespace MergeBullet.Authoring
                     InvulnerableDuration = authoring.InvulnerableDuration,
                 });
                 AddComponent(entity, new PlayerMoveInput());
+                AddComponent(entity, new PlayerDodge
+                {
+                    Speed = authoring.DodgeSpeed,
+                    Duration = authoring.DodgeDuration,
+                    Cooldown = authoring.DodgeCooldown,
+                });
                 AddComponent(entity, new PlayerPosition { Value = ((float3)authoring.transform.position).xy });
                 AddComponent(entity, new FacingDirection { Value = new float2(1f, 0f) });
                 AddComponent(entity, new GemCollector

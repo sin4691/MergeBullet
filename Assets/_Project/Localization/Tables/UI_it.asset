@@ -446,6 +446,102 @@ MonoBehaviour:
     m_Localized: Durata proiettili +{0}
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Localized: Scrigno potenziamento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Localized: Scegli un potenziamento
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Localized: Cuore di riserva
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Localized: PS max +{0}, cura completa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Localized: Stivali leggeri
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Localized: "Velocit\xE0 +{0}, ricarica capriola -{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Localized: Molla del grilletto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Localized: Intervallo di fuoco -{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Localized: Cote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Localized: Danno +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Localized: Bobina acceleratrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Localized: "Velocit\xE0 proiettili +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Localized: Anello magnetico
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Localized: Raggio di raccolta +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Localized: Clessidra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Localized: Durata proiettili +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Localized: Nucleo d'urto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Localized: Effetto livello max x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Localized: Pelle di ferro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Localized: "Invulnerabilit\xE0 dopo colpo +{0}, PS max +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Localized: Moneta fortunata
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Localized: Monete +{0}, prob. chiave e cuore +{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Localized: Passo d'ombra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Localized: Durata capriola (invulnerabile) +{0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

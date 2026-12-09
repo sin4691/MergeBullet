@@ -37,6 +37,11 @@ namespace MergeBullet.Systems
             Entity entity = SystemAPI.GetSingletonEntity<BenchmarkConfig>();
             state.EntityManager.AddComponentData(entity, config.Settings);
 
+            // 벤치마크는 방이 잠기고 열리는 던전 흐름 없이, 바깥 경계 안 한 판에서 같은 조건(총알·적 수)으로 잰다.
+            // 던전 규칙을 떼면 던전 시스템들이 멈추고 시간제 적 스폰이 다시 돈다 (생성보다 먼저 돌아서 층을 만들지 않는다)
+            if (SystemAPI.TryGetSingletonEntity<DungeonSettings>(out Entity dungeon))
+                state.EntityManager.RemoveComponent<DungeonSettings>(dungeon);
+
             // 적을 빠르게 최대 수까지 채운다 (워밍업 안에 다 차도록)
             if (SystemAPI.HasSingleton<EnemySpawner>())
             {

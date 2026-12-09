@@ -38,13 +38,18 @@ namespace MergeBullet.Systems
         /// 생성은 다음 프레임 시작(BeginSimulation) ECB로 넘겨야 원점에 한 프레임 그려지지 않는다.
         /// </summary>
         public static Entity RecordSpawn(EntityCommandBuffer ecb, Entity prefab, Enemy stats, float2 position)
+            => RecordSpawn(ecb, prefab, stats, position, float2.zero);
+
+        /// <summary>첫 프레임에 faceToward 쪽을 바라보게 만든다 (던전 방은 원점에서 멀어서 플레이어를 넘긴다).</summary>
+        public static Entity RecordSpawn(EntityCommandBuffer ecb, Entity prefab, Enemy stats, float2 position, float2 faceToward)
         {
             Entity enemy = ecb.Instantiate(prefab);
 
             // 정사각형, 한 변 = 2 * 반지름. 총알은 이 상자 면에서 튕긴다 (BulletEnemyCollisionSystem, 회전 반영).
             // 적이 모이면 반듯한 면들이 이어져 벽처럼 보이고, 실제로도 벽처럼 반사한다.
-            // 플레이어를 향해 돌아서(EnemyChaseSystem) 다가오는 느낌을 준다. 첫 프레임은 아레나 중앙을 바라본다
-            float facing = math.atan2(-position.y, -position.x);
+            // 플레이어를 향해 돌아서(EnemyChaseSystem) 다가오는 느낌을 준다. 첫 프레임은 faceToward(기본 원점)를 바라본다
+            float2 toward = faceToward - position;
+            float facing = math.atan2(toward.y, toward.x);
             ecb.SetComponent(enemy, LocalTransform.FromPositionRotationScale(
                 new float3(position, 0f), quaternion.RotateZ(facing), stats.Radius * 2f));
 
@@ -80,6 +85,23 @@ namespace MergeBullet.Systems
             if (bestDistanceSq < 0f) best = math.clamp(ringCenter + RandomPointOnEdge(ref random, ringHalf), arenaCenter - arenaLimit, arenaCenter + arenaLimit);
             WallCollision.PushOut(ref best, radius, walls);
             return best;
+        }
+
+        /// <summary>스폰 테이블에서 가중치 비례로 하나를 고른다. 각 가중치는 진행도에 따라 Start → End로 보간된다.</summary>
+        public static Entity PickPrefab(DynamicBuffer<EnemySpawnEntry> table, float progress, ref Random random)
+        {
+            float total = 0f;
+            for (int i = 0; i < table.Length; i++)
+                total += math.max(math.lerp(table[i].StartWeight, table[i].EndWeight, progress), 0f);
+            if (total <= 0f) return table[0].Prefab;
+
+            float roll = random.NextFloat(total);
+            for (int i = 0; i < table.Length; i++)
+            {
+                roll -= math.max(math.lerp(table[i].StartWeight, table[i].EndWeight, progress), 0f);
+                if (roll < 0f) return table[i].Prefab;
+            }
+            return table[table.Length - 1].Prefab; // 부동소수 오차로 끝까지 온 경우
         }
 
         static float2 RandomPointOnEdge(ref Random random, float2 limit)

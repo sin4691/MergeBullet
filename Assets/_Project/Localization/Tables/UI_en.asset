@@ -446,6 +446,102 @@ MonoBehaviour:
     m_Localized: Bullet lifetime +{0}
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Localized: Augment Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Localized: Choose an augment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Localized: Spare Heart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Localized: Max HP +{0}, fully healed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Localized: Light Boots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Localized: Move speed +{0}, roll cooldown -{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Localized: Trigger Spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Localized: Fire interval -{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Localized: Whetstone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Localized: Damage +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Localized: Speed Coil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Localized: Bullet speed +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Localized: Magnet Ring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Localized: Gem pickup range +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Localized: Hourglass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Localized: Bullet lifetime +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Localized: Shock Core
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Localized: Max-level effect x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Localized: Iron Skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Localized: Invulnerability after hits +{0}, max HP +{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Localized: Lucky Coin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Localized: Coins +{0}, key and heart drop chance +{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Localized: Shadow Step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Localized: Roll (invulnerable) time +{0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

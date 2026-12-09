@@ -49,8 +49,16 @@ namespace MergeBullet.Systems
         // 초당 깜빡임 횟수
         const float BlinkRate = 10f;
 
-        void Execute(ref URPMaterialPropertyBaseColor color, in PlayerHealth health, in BaseColor baseColor)
+        // 구르는 동안 옅게 비친 색 (무적이라는 표시)
+        static readonly float4 RollTint = new float4(0.75f, 1f, 1f, 1f);
+
+        void Execute(ref URPMaterialPropertyBaseColor color, in PlayerHealth health, in BaseColor baseColor, in PlayerDodge dodge)
         {
+            if (dodge.IsRolling)
+            {
+                color.Value = math.lerp(baseColor.Value, RollTint, 0.6f);
+                return;
+            }
             // 남은 무적 시간을 기준으로 깜빡여서, 게임이 멈추면(timeScale 0) 깜빡임도 멈춘다
             bool white = health.InvulnerableTimer > 0f && math.frac(health.InvulnerableTimer * BlinkRate) >= 0.5f;
             color.Value = white ? new float4(1f) : baseColor.Value;

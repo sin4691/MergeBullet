@@ -837,6 +837,12 @@ namespace MergeBullet.Editor
 
             EditArenaSubScene<ArenaLayoutAuthoring>((scene, arena) =>
             {
+                // 던전 모드에서는 벽·바닥을 런타임에 층마다 만들므로 예전 맵을 다시 깔지 않는다
+                if (arena.GetComponent<DungeonAuthoring>() != null)
+                {
+                    Debug.LogWarning("Arena에 DungeonAuthoring이 있어 건너뜁니다. 던전 방 크기는 DungeonAuthoring에서 바꾸세요.");
+                    return;
+                }
                 arenaSize = arena.ArenaSize;
                 arena.WallGemPrefab = gem;
                 EditorUtility.SetDirty(arena);
@@ -866,6 +872,71 @@ namespace MergeBullet.Editor
             EditorSceneManager.MarkSceneDirty(gameScene);
             EditorSceneManager.SaveScene(gameScene);
             Debug.Log($"아레나 다시 만들기 완료: {arenaSize.x}x{arenaSize.y}. Lobby 씬에서 Play해 확인하세요.");
+        }
+
+        /// <summary>
+        /// 방 단위 던전으로 바꾼다: 벽·문·바닥 조각 프리팹을 만들고, Arena에 DungeonAuthoring을 붙여 연결하고,
+        /// 예전 가운데 맵의 벽·문·통로·바닥(Wall_·Room_·Floor)을 지운다. 방 배치는 런타임에 층마다 새로 만든다.
+        /// 다시 실행해도 프리팹을 덮어쓰고 같은 DungeonAuthoring을 다시 연결할 뿐이다.
+        /// </summary>
+        [MenuItem("MergeBullet/Setup/Dungeon", priority = 12)]
+        static void SetupDungeon()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(SubScenePath) == null)
+            {
+                Debug.LogError("먼저 MergeBullet/Setup/Arena SubScene 을 실행하세요.");
+                return;
+            }
+
+            EnsureFolder(PrefabsDir);
+            GameObject wall = CreateDungeonPiecePrefab(PrimitiveType.Cube, "DungeonWall",
+                CreateMaterial("Wall", new Color(0.35f, 0.4f, 0.5f)));
+            // 방 안 장애물(돌): 벽(회청색)과 구분되는 따뜻한 회갈색
+            GameObject rock = CreateDungeonPiecePrefab(PrimitiveType.Cube, "DungeonRock",
+                CreateMaterial("Rock", new Color(0.45f, 0.4f, 0.36f)));
+            // 문·다음 층 구멍·하트·아이템이 같이 쓰는 조각. 색은 런타임에 칸마다 바꾼다 (URPMaterialPropertyBaseColor)
+            GameObject door = CreateDungeonPiecePrefab(PrimitiveType.Cube, "DungeonDoor", CreateMaterial("Gate", GateColor));
+            Material floorMaterial = CreateFloorMaterial();
+            GameObject floor = CreateDungeonPiecePrefab(PrimitiveType.Quad, "DungeonFloor", floorMaterial);
+            var gem = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabsDir + "/XpGem.prefab");
+
+            Vector2 pitch = Vector2.zero;
+            EditArenaSubScene<ArenaLayoutAuthoring>((scene, arena) =>
+            {
+                // 예전 가운데 맵의 벽·문·통로·바닥은 던전이 대신하므로 지운다
+                for (int i = arena.transform.childCount - 1; i >= 0; i--)
+                {
+                    GameObject child = arena.transform.GetChild(i).gameObject;
+                    if (child.name.StartsWith("Wall_") || child.name.StartsWith("Room_") || child.name == "Floor")
+                        Object.DestroyImmediate(child);
+                }
+
+                DungeonAuthoring dungeon = arena.GetComponent<DungeonAuthoring>();
+                if (dungeon == null) dungeon = arena.gameObject.AddComponent<DungeonAuthoring>();
+                dungeon.WallPrefab = wall;
+                dungeon.RockPrefab = rock;
+                dungeon.DoorPrefab = door;
+                dungeon.FloorPrefab = floor;
+                dungeon.GemPrefab = gem;
+                EditorUtility.SetDirty(dungeon);
+                pitch = dungeon.RoomSize + Vector2.one * (dungeon.WallThickness * 2f);
+            });
+
+            // 방 바닥 하나(방 + 양쪽 벽) 크기에 맞춰 격자를 반복
+            floorMaterial.SetTextureScale("_BaseMap", pitch / FloorCellSize);
+            EditorUtility.SetDirty(floorMaterial);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"던전 구성 완료 (방 간격 {pitch.x}x{pitch.y}). Lobby 씬에서 Play해 확인하세요.");
+        }
+
+        // 1x1 크기 조각 프리팹. 런타임에 늘려서(PostTransformMatrix) 벽·문·바닥으로 쓴다
+        static GameObject CreateDungeonPiecePrefab(PrimitiveType type, string name, Material material)
+        {
+            GameObject go = CreatePrimitiveWithoutCollider(type, name, material);
+            go.AddComponent<DungeonPieceAuthoring>();
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabsDir}/{name}.prefab");
+            Object.DestroyImmediate(go);
+            return prefab;
         }
 
         // 바닥: 검은 배경에서도 카메라가 움직이는 게 보이도록 격자 무늬. 격자 한 칸 = 2 유닛

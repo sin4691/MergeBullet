@@ -44,6 +44,9 @@ namespace MergeBullet.Systems
             var entities = new NativeArray<Entity>(count, Allocator.TempJob);
             var positions = new NativeArray<float2>(count, Allocator.TempJob);
             var radii = new NativeArray<float>(count, Allocator.TempJob);
+            // 같은 수집 잡을 총알 충돌과 같이 쓴다. 방향·변 수는 여기선 안 쓰지만 잡이 채우므로 빈 배열을 넘기면 안 된다
+            var axes = new NativeArray<float2>(count, Allocator.TempJob);
+            var sides = new NativeArray<int>(count, Allocator.TempJob);
             var grid = new NativeParallelMultiHashMap<int, int>(count, Allocator.TempJob);
 
             JobHandle collect = new CollectEnemiesJob
@@ -52,6 +55,8 @@ namespace MergeBullet.Systems
                 Entities = entities,
                 Positions = positions,
                 Radii = radii,
+                Axes = axes,
+                Sides = sides,
                 Grid = grid.AsParallelWriter(),
             }.ScheduleParallel(_enemyQuery, state.Dependency);
 
@@ -68,6 +73,8 @@ namespace MergeBullet.Systems
             entities.Dispose(separate);
             positions.Dispose(separate);
             radii.Dispose(separate);
+            axes.Dispose(separate);
+            sides.Dispose(separate);
             grid.Dispose(separate);
 
             state.Dependency = separate;

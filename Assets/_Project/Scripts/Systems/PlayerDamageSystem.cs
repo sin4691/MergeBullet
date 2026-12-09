@@ -61,6 +61,7 @@ namespace MergeBullet.Systems
                 GameStates = SystemAPI.GetComponentLookup<GameState>(),
                 PlayerPositions = SystemAPI.GetComponentLookup<PlayerPosition>(true),
                 Players = SystemAPI.GetComponentLookup<Player>(true),
+                Dodges = SystemAPI.GetComponentLookup<PlayerDodge>(true),
                 EffectQueueEntity = SystemAPI.GetSingletonEntity<EffectQueue>(),
                 Ecb = SystemAPI.GetSingleton<EndSimulationEntityCommandBufferSystem.Singleton>()
                     .CreateCommandBuffer(state.WorldUnmanaged),
@@ -124,6 +125,7 @@ namespace MergeBullet.Systems
         public ComponentLookup<GameState> GameStates;
         [ReadOnly] public ComponentLookup<PlayerPosition> PlayerPositions;
         [ReadOnly] public ComponentLookup<Player> Players;
+        [ReadOnly] public ComponentLookup<PlayerDodge> Dodges;
         public Entity EffectQueueEntity;
         public EntityCommandBuffer Ecb;
 
@@ -133,6 +135,8 @@ namespace MergeBullet.Systems
             health.ValueRW.InvulnerableTimer = math.max(health.ValueRO.InvulnerableTimer - DeltaTime, 0f);
 
             if (StrongestHit.Value <= 0f || health.ValueRO.InvulnerableTimer > 0f) return;
+            // 구르는 중에는 맞지 않는다 (적·충격파를 뚫고 지나갈 수 있다)
+            if (Dodges.HasComponent(PlayerEntity) && Dodges[PlayerEntity].IsRolling) return;
 
             health.ValueRW.Value = math.max(health.ValueRO.Value - StrongestHit.Value, 0f);
             health.ValueRW.InvulnerableTimer = health.ValueRO.InvulnerableDuration;

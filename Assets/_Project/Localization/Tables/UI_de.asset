@@ -446,6 +446,102 @@ MonoBehaviour:
     m_Localized: Geschossdauer +{0}
     m_Metadata:
       m_Items: []
+  - m_Id: 13902872421433344
+    m_Localized: Augment-Kiste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930816
+    m_Localized: "W\xE4hle ein Augment"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930817
+    m_Localized: Ersatzherz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930818
+    m_Localized: Max. LP +{0}, volle Heilung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930819
+    m_Localized: Leichte Stiefel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930820
+    m_Localized: Tempo +{0}, Rollen-Abklingzeit -{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930821
+    m_Localized: Abzugsfeder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930822
+    m_Localized: Feuerintervall -{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930823
+    m_Localized: Schleifstein
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930824
+    m_Localized: Schaden +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930825
+    m_Localized: Beschleunigerspule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930826
+    m_Localized: Geschosstempo +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930827
+    m_Localized: Magnetring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930828
+    m_Localized: Juwelen-Sammelradius +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930829
+    m_Localized: Sanduhr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930830
+    m_Localized: Geschossdauer +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930831
+    m_Localized: Schockkern
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930832
+    m_Localized: Max.-Stufen-Effekt x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930833
+    m_Localized: Eisenhaut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930834
+    m_Localized: Unverwundbarkeit nach Treffer +{0}, max. LP +{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930835
+    m_Localized: "Gl\xFCcksm\xFCnze"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930836
+    m_Localized: "M\xFCnzen +{0}, Schl\xFCssel-/Herzchance +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930837
+    m_Localized: Schattenschritt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13902872496930838
+    m_Localized: Rollzeit (unverwundbar) +{0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

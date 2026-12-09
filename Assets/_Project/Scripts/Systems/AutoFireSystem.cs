@@ -11,7 +11,8 @@ namespace MergeBullet.Systems
 {
     /// <summary>
     /// 쿨다운마다 레벨 1 총알을 플레이어 몸 바깥에서 발사한다.
-    /// 가장 가까운 적을 조준하고, 적이 없으면 바라보는 방향으로 쏜다.
+    /// 조준 입력(마우스 오른쪽 버튼·방향키·오른쪽 스틱)이 있으면 그쪽으로, 없으면 가장 가까운 적을 조준하고,
+    /// 적도 없으면 바라보는 방향으로 쏜다. 발사 자체는 언제나 자동이다 (쏘는 버튼은 없다).
     /// 1) 가장 가까운 적 찾기 → 2) 발사, 두 잡을 이어서 예약하고 메인 스레드는 기다리지 않는다.
     /// </summary>
     [UpdateAfter(typeof(EnemyChaseSystem))]
@@ -91,7 +92,8 @@ namespace MergeBullet.Systems
         [ReadOnly] public NativeReference<NearestTarget> Target;
         public EntityCommandBuffer Ecb;
 
-        void Execute(ref AutoFire weapon, in LocalTransform transform, in FacingDirection facing, in Player player)
+        void Execute(ref AutoFire weapon, in LocalTransform transform, in FacingDirection facing, in Player player,
+            in PlayerMoveInput input)
         {
             weapon.Cooldown -= DeltaTime;
             if (weapon.Cooldown > 0f) return;
@@ -101,8 +103,9 @@ namespace MergeBullet.Systems
 
             float2 origin = transform.Position.xy;
             NearestTarget target = Target.Value;
-            float2 direction = target.Found
-                ? math.normalizesafe(target.Position - origin, facing.Value)
+            float2 direction = input.HasAimPoint ? math.normalizesafe(input.AimPoint - origin, facing.Value)
+                : math.lengthsq(input.Aim) > 0.04f ? math.normalize(input.Aim)
+                : target.Found ? math.normalizesafe(target.Position - origin, facing.Value)
                 : facing.Value;
 
             // 대구경 증강이면 처음부터 높은 레벨. 최대 레벨 이상이면 바로 터져 버리므로 그 아래로 자른다
