@@ -41,6 +41,9 @@ namespace MergeBullet.Systems
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            // 던전 모드에서는 벽 목록(WallBox)을 던전 시스템들이 만든다
+            if (SystemAPI.HasSingleton<DungeonSettings>()) return;
+
             RefRW<WallDamage> damage = SystemAPI.GetSingletonRW<WallDamage>();
             float4 amount = damage.ValueRO.Amount;
             bool reset = damage.ValueRO.Dirty;

@@ -6,7 +6,7 @@ using Unity.Mathematics;
 namespace MergeBullet.Systems
 {
     /// <summary>
-    /// 생존 시간에 따라 적 스폰 조건(간격, 최대 수, 체력·속도 배율, 적 종류 비율)을 올린다.
+    /// 생존 시간(던전 모드에서는 층 진행)에 따라 적 스폰 조건(간격, 최대 수, 체력·속도 배율, 적 종류 비율)을 올린다.
     /// 스포너 값만 바꾸고 실제 적용은 EnemySpawnSystem이 하므로, 이미 나와 있는 적은 그대로고 새로 나오는 적부터 강해진다.
     /// </summary>
     [UpdateBefore(typeof(EnemySpawnSystem))]
@@ -29,6 +29,12 @@ namespace MergeBullet.Systems
 
             DifficultySettings difficulty = SystemAPI.GetSingleton<DifficultySettings>();
             float t = math.saturate(SystemAPI.GetSingleton<GameStats>().SurvivalTime / difficulty.RampSeconds);
+            // 던전 모드: 시간 대신 몇 층의 몇 번째 방까지 왔는지로 오른다 (마지막 층 끝에서 1)
+            if (SystemAPI.TryGetSingleton(out DungeonState dungeon) && SystemAPI.TryGetSingleton(out DungeonSettings dungeonSettings))
+            {
+                float floorProgress = dungeon.RoomCount > 0 ? (float)dungeon.RoomsCleared / dungeon.RoomCount : 0f;
+                t = math.saturate((dungeon.Floor - 1 + floorProgress) / math.max(dungeonSettings.Floors, 1));
+            }
 
             RefRW<EnemySpawner> spawner = SystemAPI.GetSingletonRW<EnemySpawner>();
             spawner.ValueRW.Interval = math.lerp(difficulty.StartSpawnInterval, difficulty.EndSpawnInterval, t);

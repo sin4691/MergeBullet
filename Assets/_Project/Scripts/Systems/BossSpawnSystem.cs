@@ -32,6 +32,8 @@ namespace MergeBullet.Systems
         {
             // 벤치마크는 고정된 조건으로 재야 하므로 보스를 내지 않는다
             if (SystemAPI.HasSingleton<BenchmarkSettings>()) return;
+            // 던전 모드에서는 시간이 아니라 보스 방에 들어가면 나온다 (DungeonRoomSystem)
+            if (SystemAPI.HasSingleton<DungeonSettings>()) return;
 
             RefRW<BossSpawner> bossSpawner = SystemAPI.GetSingletonRW<BossSpawner>();
             int due = (int)(SystemAPI.GetSingleton<GameStats>().SurvivalTime / bossSpawner.ValueRO.Interval);

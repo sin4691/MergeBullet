@@ -1,0 +1,104 @@
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace MergeBullet.Components
+{
+    /// <summary>
+    /// 방 단위 던전 규칙 싱글톤 (Arena에서 베이킹). 이게 있으면 시간제 스폰·보스·30분 클리어 대신
+    /// "방에 들어가면 문이 잠기고, 적을 다 잡으면 열린다 → 보스 방을 깨면 다음 층" 흐름으로 바뀐다.
+    /// 방은 격자 칸 하나에 하나씩 놓이고, 시작 방이 원점(칸 0,0)이다.
+    /// </summary>
+    public struct DungeonSettings : IComponentData
+    {
+        /// <summary>방 안쪽(바닥) 크기. 벽은 이 바깥에 WallThickness만큼 붙는다.</summary>
+        public float2 RoomSize;
+        public float WallThickness;
+        public float DoorWidth;
+        public int MinRooms;
+        public int MaxRooms;
+        /// <summary>층이 하나 오를 때마다 방이 이만큼 늘어난다.</summary>
+        public int RoomsPerFloor;
+        /// <summary>마지막 층 보스를 잡으면 클리어.</summary>
+        public int Floors;
+        public int BaseEnemies;
+        public int EnemiesPerFloor;
+        /// <summary>방 하나를 깨면 떨어뜨리는 경험치 젬 수·값. 보물 방은 TreasureGems개.</summary>
+        public int RewardGems;
+        public int TreasureGems;
+        public int GemValue;
+        /// <summary>보스를 잡은 뒤 다음 층으로 넘어가기까지 (젬을 주울 시간).</summary>
+        public float NextFloorDelay;
+        /// <summary>0이면 판마다 다른 배치.</summary>
+        public uint Seed;
+
+        public Entity WallPrefab;
+        public Entity DoorPrefab;
+        public Entity FloorPrefab;
+        public Entity GemPrefab;
+
+        /// <summary>방 중심 사이 거리 (방 + 양쪽 벽). 옆방과 벽이 맞붙는다.</summary>
+        public float2 Pitch => RoomSize + 2f * WallThickness;
+    }
+
+    /// <summary>던전 진행 상태 싱글톤. 재시작하면 1층부터 다시 만든다.</summary>
+    public struct DungeonState : IComponentData
+    {
+        /// <summary>1부터.</summary>
+        public int Floor;
+        /// <summary>다음 프레임 처음에 이 층을 새로 만든다 (처음·재시작·다음 층).</summary>
+        public bool Regenerate;
+        /// <summary>층을 넘어갈 때: 남은 총알·적·젬을 지우고 플레이어를 시작 방으로.</summary>
+        public bool ResetActors;
+        /// <summary>플레이어가 서 있는 방 번호 (DungeonRoom 버퍼 위치). 카메라가 이 방 안에서만 움직인다.</summary>
+        public int CurrentRoom;
+        public float2 CurrentRoomCenter;
+        /// <summary>문이 잠긴 전투 방 번호, 없으면 -1.</summary>
+        public int ActiveRoom;
+        /// <summary>문이 잠긴 뒤 지난 시간. 적 생성이 다음 프레임에 반영되므로 잠깐 뒤부터 "다 잡았나"를 본다.</summary>
+        public float ActiveTime;
+        /// <summary>0보다 크면 보스를 잡고 다음 층을 기다리는 중.</summary>
+        public float NextFloorTimer;
+        public int RoomsCleared;
+        public int RoomCount;
+        public Random Random;
+    }
+
+    public enum DungeonRoomType : byte
+    {
+        Normal,
+        Start,
+        Boss,
+        Treasure,
+    }
+
+    /// <summary>방 하나 (DungeonState와 같은 엔티티의 버퍼). Doors는 옆방이 있는 쪽: 1 왼쪽, 2 오른쪽, 4 아래, 8 위.</summary>
+    public struct DungeonRoom : IBufferElementData
+    {
+        public int2 Cell;
+        public float2 Center;
+        public DungeonRoomType Type;
+        public byte Doors;
+        public bool Cleared;
+    }
+
+    /// <summary>항상 서 있는 벽 상자 (문 자리는 비어 있음). 전투 중이면 그 방의 문 상자를 더해 WallBox를 만든다.</summary>
+    public struct DungeonWall : IBufferElementData
+    {
+        public float2 Center;
+        public float2 HalfSize;
+    }
+
+    /// <summary>두 방 사이 문 (그림 엔티티). 둘 중 한 방이 전투 중이면 닫혀서 보이고 막는다.</summary>
+    public struct DungeonDoor : IComponentData
+    {
+        public int RoomA;
+        public int RoomB;
+        public float2 Center;
+        public float2 HalfSize;
+    }
+
+    /// <summary>던전이 만든 그림 조각(벽·문·바닥). 층을 다시 만들 때 모두 지운다.</summary>
+    public struct DungeonPiece : IComponentData
+    {
+    }
+}

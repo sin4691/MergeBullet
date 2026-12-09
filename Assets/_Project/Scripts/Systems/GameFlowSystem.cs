@@ -56,7 +56,8 @@ namespace MergeBullet.Systems
             stats.ValueRW.SurvivalTime += SystemAPI.Time.DeltaTime;
 
             // 제한 시간까지 버티면 클리어로 판을 끝낸다 (게임 오버와 같은 경로라 멈춤·보상·결과 화면을 그대로 쓴다)
-            if (!game.IsGameOver && SystemAPI.TryGetSingleton(out RunRules rules) && rules.DurationSeconds > 0f
+            // 던전 모드는 마지막 층 보스를 잡아야 클리어 (DungeonRoomSystem)
+            if (!game.IsGameOver && !SystemAPI.HasSingleton<DungeonSettings>() && SystemAPI.TryGetSingleton(out RunRules rules) && rules.DurationSeconds > 0f
                 && stats.ValueRO.SurvivalTime >= rules.DurationSeconds)
             {
                 stats.ValueRW.SurvivalTime = rules.DurationSeconds;
@@ -96,6 +97,10 @@ namespace MergeBullet.Systems
             // 부서진 문을 되돌리고 방을 닫는다 (WallSystem이 다음 프레임 처음에 처리)
             if (SystemAPI.HasSingleton<WallDamage>())
                 SystemAPI.SetSingleton(new WallDamage { Dirty = true });
+
+            // 던전은 1층부터 새 배치로 (DungeonGenerateSystem이 같은 프레임에 이어서 만든다. 시작 방이 원점)
+            foreach (RefRW<DungeonState> dungeon in SystemAPI.Query<RefRW<DungeonState>>())
+                dungeon.ValueRW = new DungeonState { Floor = 1, Regenerate = true, CurrentRoom = -1, ActiveRoom = -1 };
 
             // 플레이어가 원점으로 순간 이동하므로 카메라도 부드럽게 따라가지 않고 바로 맞춘다
             foreach (RefRW<CameraView> view in SystemAPI.Query<RefRW<CameraView>>())

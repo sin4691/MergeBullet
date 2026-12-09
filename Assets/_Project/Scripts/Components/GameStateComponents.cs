@@ -6,7 +6,7 @@ namespace MergeBullet.Components
     /// 게임 진행 상태 싱글톤. 플레이어 체력이 0이 되면 IsGameOver,
     /// HUD에서 재시작을 누르면 RestartRequested가 켜지고 GameFlowSystem이 처리한다.
     /// Paused는 HUD의 일시정지(Esc·버튼·앱이 백그라운드로 갈 때)가 켜고 끈다. 재시작하면 새 상태라 풀린다.
-    /// Cleared는 제한 시간(RunRules)까지 살아남아 판이 끝났다는 뜻이다 (IsGameOver와 함께 켜진다).
+    /// Cleared는 판을 끝까지 깼다는 뜻이다: 제한 시간(RunRules)까지 살아남았거나, 던전 모드면 마지막 층 보스를 잡았다 (IsGameOver와 함께 켜진다).
     /// </summary>
     public struct GameState : IComponentData
     {

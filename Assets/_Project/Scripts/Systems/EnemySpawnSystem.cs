@@ -36,6 +36,9 @@ namespace MergeBullet.Systems
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            // 던전 모드에서는 방에 들어갈 때 DungeonRoomSystem이 한 번에 낸다
+            if (SystemAPI.HasSingleton<DungeonSettings>()) return;
+
             RefRW<EnemySpawner> spawner = SystemAPI.GetSingletonRW<EnemySpawner>();
             float deltaTime = SystemAPI.Time.DeltaTime;
 
@@ -71,7 +74,7 @@ namespace MergeBullet.Systems
         void Spawn(ref SystemState state, RefRW<EnemySpawner> spawner, EntityCommandBuffer ecb, bool elite)
         {
             DynamicBuffer<EnemySpawnEntry> spawnTable = SystemAPI.GetSingletonBuffer<EnemySpawnEntry>(true);
-            Entity prefab = PickPrefab(spawnTable, spawner.ValueRO.Progress, ref spawner.ValueRW.Random);
+            Entity prefab = EnemySpawnUtility.PickPrefab(spawnTable, spawner.ValueRO.Progress, ref spawner.ValueRW.Random);
             // Enemy는 어떤 잡도 쓰지 않는 읽기 전용 데이터라, 메인 스레드에서 읽어도 잡을 기다리지 않는다
             Enemy stats = SystemAPI.GetComponent<Enemy>(prefab);
 
@@ -113,23 +116,6 @@ namespace MergeBullet.Systems
                 ecb.SetComponent(enemy, new BaseColor { Value = color });
                 ecb.SetComponent(enemy, new URPMaterialPropertyBaseColor { Value = color });
             }
-        }
-
-        // 가중치 비례로 하나를 고른다. 각 가중치는 진행도에 따라 Start → End로 보간된다
-        static Entity PickPrefab(DynamicBuffer<EnemySpawnEntry> table, float progress, ref Random random)
-        {
-            float total = 0f;
-            for (int i = 0; i < table.Length; i++)
-                total += math.max(math.lerp(table[i].StartWeight, table[i].EndWeight, progress), 0f);
-            if (total <= 0f) return table[0].Prefab;
-
-            float roll = random.NextFloat(total);
-            for (int i = 0; i < table.Length; i++)
-            {
-                roll -= math.max(math.lerp(table[i].StartWeight, table[i].EndWeight, progress), 0f);
-                if (roll < 0f) return table[i].Prefab;
-            }
-            return table[table.Length - 1].Prefab; // 부동소수 오차로 끝까지 온 경우
         }
     }
 }

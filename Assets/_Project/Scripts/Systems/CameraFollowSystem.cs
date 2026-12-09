@@ -7,7 +7,7 @@ using Unity.Mathematics;
 namespace MergeBullet.Systems
 {
     /// <summary>
-    /// 카메라 범위(CameraView)를 플레이어 쪽으로 부드럽게 옮기고, 난이도 진행도만큼 넓힌다. 아레나 밖이 보이지 않게 가장자리에서 멈추고,
+    /// 카메라 범위(CameraView)를 플레이어 쪽으로(던전이면 지금 방 안에서만) 부드럽게 옮기고, 난이도 진행도만큼 넓힌다. 아레나 밖이 보이지 않게 가장자리에서 멈추고,
     /// 아레나가 화면보다 작으면 가운데에 고정된다. 총알이 이 범위에서 튕기므로 총알 이동보다 먼저 돈다.
     /// 플레이어 위치는 잡(PlayerMove)이 쓰므로 메인 스레드에서 읽지 않고, 이 계산도 잡으로 이어 붙인다 (기다림 없음).
     /// </summary>
@@ -32,10 +32,22 @@ namespace MergeBullet.Systems
                 PlayerPositions = SystemAPI.GetComponentLookup<PlayerPosition>(true),
                 Player = SystemAPI.GetSingletonEntity<PlayerPosition>(),
                 Arena = SystemAPI.GetSingleton<ArenaBounds>(),
+                Room = CurrentRoomBounds(ref state),
                 DeltaTime = SystemAPI.Time.DeltaTime,
                 // 난이도 진행도(0 → 1, RampSeconds 동안)는 DifficultySystem이 메인 스레드에서 쓰는 값이라 바로 읽어도 기다림이 없다
                 Progress = SystemAPI.TryGetSingleton(out EnemySpawner spawner) ? spawner.Progress : 0f,
             }.Schedule();
+        }
+
+        // 던전 모드면 플레이어가 서 있는 방(벽 포함)이 카메라 범위, 아니면 아레나 전체.
+        // DungeonState는 메인 스레드 시스템만 쓰는 값이라 바로 읽어도 기다림이 없다
+        ArenaBounds CurrentRoomBounds(ref SystemState state)
+        {
+            ArenaBounds arena = SystemAPI.GetSingleton<ArenaBounds>();
+            if (!SystemAPI.TryGetSingleton(out DungeonState dungeon) || !SystemAPI.TryGetSingleton(out DungeonSettings settings)
+                || dungeon.CurrentRoom < 0)
+                return arena;
+            return new ArenaBounds { Center = dungeon.CurrentRoomCenter, HalfSize = settings.Pitch * 0.5f };
         }
     }
 
@@ -45,6 +57,8 @@ namespace MergeBullet.Systems
         [ReadOnly] public ComponentLookup<PlayerPosition> PlayerPositions;
         public Entity Player;
         public ArenaBounds Arena;
+        /// <summary>카메라가 머무는 범위. 던전이면 지금 방, 아니면 아레나와 같다.</summary>
+        public ArenaBounds Room;
         public float DeltaTime;
         public float Progress;
 
@@ -53,7 +67,9 @@ namespace MergeBullet.Systems
             // 진행도는 몇 분에 걸쳐 조금씩 오르므로 화면도 눈치채지 못할 만큼 천천히 넓어진다
             view.HalfSize = math.lerp(view.StartHalfSize, view.LateHalfSize, math.saturate(Progress));
 
-            float2 target = PlayerPositions[Player].Value;
+            // 목표를 먼저 방 안으로 자른 뒤 따라가야, 옆방으로 넘어갈 때 화면이 튀지 않고 미끄러지듯 넘어간다
+            float2 roomLimit = math.max(Room.HalfSize - view.HalfSize, 0f);
+            float2 target = math.clamp(PlayerPositions[Player].Value, Room.Center - roomLimit, Room.Center + roomLimit);
             if (!view.Snapped)
             {
                 view.Center = target;

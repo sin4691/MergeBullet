@@ -82,6 +82,23 @@ namespace MergeBullet.Systems
             return best;
         }
 
+        /// <summary>스폰 테이블에서 가중치 비례로 하나를 고른다. 각 가중치는 진행도에 따라 Start → End로 보간된다.</summary>
+        public static Entity PickPrefab(DynamicBuffer<EnemySpawnEntry> table, float progress, ref Random random)
+        {
+            float total = 0f;
+            for (int i = 0; i < table.Length; i++)
+                total += math.max(math.lerp(table[i].StartWeight, table[i].EndWeight, progress), 0f);
+            if (total <= 0f) return table[0].Prefab;
+
+            float roll = random.NextFloat(total);
+            for (int i = 0; i < table.Length; i++)
+            {
+                roll -= math.max(math.lerp(table[i].StartWeight, table[i].EndWeight, progress), 0f);
+                if (roll < 0f) return table[i].Prefab;
+            }
+            return table[table.Length - 1].Prefab; // 부동소수 오차로 끝까지 온 경우
+        }
+
         static float2 RandomPointOnEdge(ref Random random, float2 limit)
         {
             float t = random.NextFloat(-1f, 1f);

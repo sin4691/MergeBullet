@@ -20,13 +20,14 @@
 | Boss Telegraph | 보스 돌진 예고 띠(BossTelegraph)와 머티리얼 | Game |
 | HUD | 게임 HUD(UIDocument, PanelSettings, 테마) | Game |
 | Lobby Scene And Build List | 로비 씬을 만들고 빌드 씬 목록을 로비 → 게임 순으로 | 아무거나 |
+| Dungeon | 벽·문·바닥 조각 프리팹(DungeonWall·DungeonDoor·DungeonFloor)을 만들고 Arena에 DungeonAuthoring을 붙여 연결, 예전 가운데 맵의 벽·문·통로·바닥을 지운다. 방 배치는 런타임에 층마다 만든다 | Game |
 | Android Player Settings | 패키지 이름, 가로 화면, IL2CPP ARM64 | 아무거나 |
 
 ## Update
 
 | 메뉴 | 언제 | 하는 일 |
 |---|---|---|
-| Arena Walls And Floor | Arena의 ArenaLayoutAuthoring(크기·통로·문) 값을 바꾼 뒤 (Game 씬에서) | 가운데 맵 둘레 벽, 각 벽 중앙의 부서지는 문, 벽 바깥을 두르는 통로와 바깥 테두리 벽, 바닥 격자를 다시 만들고 카메라 따라가기 연결 |
+| Arena Walls And Floor | Arena의 ArenaLayoutAuthoring(크기·통로·문) 값을 바꾼 뒤 (Game 씬에서). Arena에 DungeonAuthoring이 있으면 건너뛴다 | 가운데 맵 둘레 벽, 각 벽 중앙의 부서지는 문, 벽 바깥을 두르는 통로와 바깥 테두리 벽, 바닥 격자를 다시 만들고 카메라 따라가기 연결 |
 | Enemy Tiers | 적 등급 수치(`ArenaSetupMenu.Tiers`)를 바꾼 뒤 | 삼각형·사각형·오각형·육각형 적 프리팹과 정다각형 메시를 만들고 스폰 테이블 교체, 보스는 8각형으로 |
 | Localization From CSV | `Localization/ui_strings.csv`를 고친 뒤 | 언어·문자열 표·언어별 폰트 표를 CSV에 맞추고 빠진 번역 검사 |
 

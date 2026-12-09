@@ -47,6 +47,7 @@ namespace MergeBullet.UI
         EntityQuery _progressQuery;
         EntityQuery _offerQuery;
         EntityQuery _bossQuery;
+        EntityQuery _dungeonQuery;
 
         // 플레이어 발밑에서 따라가는 체력바: 머리 위보다 아래가 총알·적에 덜 가려진다
         const float HpBarGap = 0.08f;
@@ -76,6 +77,7 @@ namespace MergeBullet.UI
 
         // 값이 바뀔 때만 문자열을 새로 만든다 (매 프레임 문자열 할당 → GC 방지)
         int _shownSeconds = -1;
+        int _shownFloor = -1;
         int _shownKills = -1;
         int _shownLevel = -1;
         bool _shownGameOver;
@@ -138,7 +140,7 @@ namespace MergeBullet.UI
             }
 
             // UIDocument가 다시 켜지면 화면이 새로 만들어지므로 다음 Update에서 전부 다시 그리게 한다
-            _shownSeconds = _shownKills = _shownLevel = -1;
+            _shownSeconds = _shownKills = _shownLevel = _shownFloor = -1;
             _shownGameOver = true;
             _shownPaused = true;
             _shownOfferLevel = int.MinValue;
@@ -236,6 +238,7 @@ namespace MergeBullet.UI
             _progressQuery = em.CreateEntityQuery(typeof(PlayerProgress));
             _offerQuery = em.CreateEntityQuery(typeof(LevelUpOffer));
             _bossQuery = em.CreateEntityQuery(typeof(Boss), typeof(Enemy), typeof(EnemyHealth));
+            _dungeonQuery = em.CreateEntityQuery(typeof(DungeonState));
             return true;
         }
 
@@ -278,10 +281,13 @@ namespace MergeBullet.UI
         void ShowStats(GameStats stats)
         {
             int seconds = Mathf.FloorToInt(stats.SurvivalTime);
-            if (seconds != _shownSeconds)
+            // 던전 모드면 시간 앞에 층 (예: 2F  03:15). DungeonState는 메인 스레드 시스템만 써서 기다릴 잡이 없다
+            int floor = _dungeonQuery.TryGetSingleton(out DungeonState dungeon) ? dungeon.Floor : 0;
+            if (seconds != _shownSeconds || floor != _shownFloor)
             {
                 _shownSeconds = seconds;
-                _timeText.text = FormatTime(seconds);
+                _shownFloor = floor;
+                _timeText.text = floor > 0 ? $"{floor}F  {FormatTime(seconds)}" : FormatTime(seconds);
             }
 
             if (stats.Kills != _shownKills)
