@@ -78,6 +78,7 @@ namespace MergeBullet.UI
         // 값이 바뀔 때만 문자열을 새로 만든다 (매 프레임 문자열 할당 → GC 방지)
         int _shownSeconds = -1;
         int _shownFloor = -1;
+        DungeonMinimap _minimap;
         int _shownKills = -1;
         int _shownLevel = -1;
         bool _shownGameOver;
@@ -124,6 +125,7 @@ namespace MergeBullet.UI
             _lobbyButton = root.Q<Button>("lobby-button");
             _lobbyButton.clicked += GoToLobby;
 
+            _minimap = new DungeonMinimap(root.Q("minimap"));
             _pause = root.Q("pause");
             _settings = new SettingsPanel(root.Q("pause-settings"));
             root.Q<Button>("pause-button").clicked += () => SetPaused(true);
@@ -172,6 +174,7 @@ namespace MergeBullet.UI
             _statsQuery.TryGetSingleton(out GameStats stats);
             ShowStats(stats);
             ShowBoss();
+            ShowMinimap();
 
             if (_progressQuery.TryGetSingleton(out PlayerProgress progress))
                 ShowLevel(progress);
@@ -278,11 +281,30 @@ namespace MergeBullet.UI
             _levelText.text = L10n.Get("hud.level", progress.Level);
         }
 
+        // 방 정보는 메인 스레드 시스템(DungeonGenerate·DungeonRoom)만 써서 기다릴 잡이 없다
+        void ShowMinimap()
+        {
+            if (!_dungeonQuery.TryGetSingletonEntity<DungeonState>(out Entity entity))
+            {
+                _minimap.Hide();
+                return;
+            }
+            EntityManager em = _world.EntityManager;
+            DungeonState dungeon = em.GetComponentData<DungeonState>(entity);
+            if (dungeon.RoomCount == 0 || !em.HasBuffer<DungeonRoom>(entity))
+            {
+                _minimap.Hide();
+                return;
+            }
+            _minimap.Show(em.GetBuffer<DungeonRoom>(entity, true), dungeon);
+        }
+
         void ShowStats(GameStats stats)
         {
             int seconds = Mathf.FloorToInt(stats.SurvivalTime);
             // 던전 모드면 시간 앞에 층 (예: 2F  03:15). DungeonState는 메인 스레드 시스템만 써서 기다릴 잡이 없다
-            int floor = _dungeonQuery.TryGetSingleton(out DungeonState dungeon) ? dungeon.Floor : 0;
+            // 층을 아직 안 만들었으면(벤치마크처럼 던전을 끈 경우) 층을 보이지 않는다
+            int floor = _dungeonQuery.TryGetSingleton(out DungeonState dungeon) && dungeon.RoomCount > 0 ? dungeon.Floor : 0;
             if (seconds != _shownSeconds || floor != _shownFloor)
             {
                 _shownSeconds = seconds;
@@ -312,7 +334,13 @@ namespace MergeBullet.UI
 
         void ShowLevelUp(LevelUpOffer offer, int level)
         {
-            int offerLevel = offer.Active ? level : -1;
+            // 레벨만으로 구분하면 같은 레벨에서 이어서 열린 선택지(보물 방 아이템의 증강)가 새로 그려지지 않으므로 내용도 섞는다
+            int offerLevel = offer.Active
+                ? unchecked(level * 7919 + (offer.IsAugment ? 104729 : 0)
+                    + (offer.IsAugment
+                        ? (int)offer.Augment0 * 31 + (int)offer.Augment1 * 961 + (int)offer.Augment2 * 29791
+                        : (int)offer.Choice0 * 31 + (int)offer.Choice1 * 961 + (int)offer.Choice2 * 29791))
+                : -1;
             if (offerLevel == _shownOfferLevel) return;
             _shownOfferLevel = offerLevel;
 

@@ -23,7 +23,6 @@ namespace MergeBullet.Authoring
         [Min(2)] public int MaxRooms = 9;
         [Min(0)] public int RoomsPerFloor = 2;
         [Min(1)] public int Floors = 3;
-        [Min(0f)] public float NextFloorDelay = 3f;
         // 0이면 판마다 다른 배치
         public uint Seed;
 
@@ -35,9 +34,13 @@ namespace MergeBullet.Authoring
         [Min(0)] public int RewardGems = 6;
         [Min(0)] public int TreasureGems = 30;
         [Min(1)] public int GemValue = 2;
+        // 방을 깰 때 회복 하트가 떨어질 확률과 하트 하나의 회복량 (최대 체력 100 기준)
+        [Range(0f, 1f)] public float HeartChance = 0.35f;
+        [Min(0f)] public float HeartHeal = 20f;
 
         [Header("Prefabs")]
         public GameObject WallPrefab;
+        public GameObject RockPrefab;
         public GameObject DoorPrefab;
         public GameObject FloorPrefab;
         public GameObject GemPrefab;
@@ -61,9 +64,11 @@ namespace MergeBullet.Authoring
                     RewardGems = authoring.RewardGems,
                     TreasureGems = authoring.TreasureGems,
                     GemValue = authoring.GemValue,
-                    NextFloorDelay = authoring.NextFloorDelay,
+                    HeartChance = authoring.HeartChance,
+                    HeartHeal = authoring.HeartHeal,
                     Seed = authoring.Seed,
                     WallPrefab = Prefab(authoring.WallPrefab),
+                    RockPrefab = Prefab(authoring.RockPrefab),
                     DoorPrefab = Prefab(authoring.DoorPrefab),
                     FloorPrefab = Prefab(authoring.FloorPrefab),
                     GemPrefab = Prefab(authoring.GemPrefab),

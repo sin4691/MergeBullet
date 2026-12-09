@@ -346,14 +346,16 @@ MonoBehaviour:
   MaxRooms: 9
   RoomsPerFloor: 2
   Floors: 3
-  NextFloorDelay: 3
   Seed: 0
   BaseEnemies: 6
   EnemiesPerFloor: 3
   RewardGems: 6
   TreasureGems: 30
   GemValue: 2
+  HeartChance: 0.35
+  HeartHeal: 20
   WallPrefab: {fileID: 5760046646741897864, guid: f01d0cf398390b842bffc4c34b37c8d0, type: 3}
+  RockPrefab: {fileID: 5039240363526020033, guid: b193335724a447344bff9bc7ebd5ef77, type: 3}
   DoorPrefab: {fileID: 6262211550163445428, guid: 21b60abafe1a8894da8f5efc0760445e, type: 3}
   FloorPrefab: {fileID: 6768294477184487695, guid: 0ac24ee11cf2d5144a17f291f9c8f513, type: 3}
   GemPrefab: {fileID: 1943350708540551345, guid: c2887015638d4024db05a133ac292085, type: 3}

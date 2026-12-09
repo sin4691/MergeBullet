@@ -891,6 +891,10 @@ namespace MergeBullet.Editor
             EnsureFolder(PrefabsDir);
             GameObject wall = CreateDungeonPiecePrefab(PrimitiveType.Cube, "DungeonWall",
                 CreateMaterial("Wall", new Color(0.35f, 0.4f, 0.5f)));
+            // 방 안 장애물(돌): 벽(회청색)과 구분되는 따뜻한 회갈색
+            GameObject rock = CreateDungeonPiecePrefab(PrimitiveType.Cube, "DungeonRock",
+                CreateMaterial("Rock", new Color(0.45f, 0.4f, 0.36f)));
+            // 문·다음 층 구멍·하트·아이템이 같이 쓰는 조각. 색은 런타임에 칸마다 바꾼다 (URPMaterialPropertyBaseColor)
             GameObject door = CreateDungeonPiecePrefab(PrimitiveType.Cube, "DungeonDoor", CreateMaterial("Gate", GateColor));
             Material floorMaterial = CreateFloorMaterial();
             GameObject floor = CreateDungeonPiecePrefab(PrimitiveType.Quad, "DungeonFloor", floorMaterial);
@@ -910,6 +914,7 @@ namespace MergeBullet.Editor
                 DungeonAuthoring dungeon = arena.GetComponent<DungeonAuthoring>();
                 if (dungeon == null) dungeon = arena.gameObject.AddComponent<DungeonAuthoring>();
                 dungeon.WallPrefab = wall;
+                dungeon.RockPrefab = rock;
                 dungeon.DoorPrefab = door;
                 dungeon.FloorPrefab = floor;
                 dungeon.GemPrefab = gem;

@@ -553,3 +553,42 @@
     font-size: 30px;
     -unity-font-style: bold;
 }
+
+/* ---------- 던전 미니맵 ---------- */
+
+.minimap {
+    position: absolute;
+    right: 36px;
+    top: 84px;
+    background-color: rgba(0, 0, 0, 0.45);
+    border-radius: 6px;
+    display: none;
+}
+
+.minimap-cell {
+    position: absolute;
+    border-radius: 2px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+/* 옆방이라 존재만 안다 (아직 안 들어감) */
+.minimap-cell--seen {
+    background-color: rgba(90, 96, 112, 0.5);
+}
+
+.minimap-cell--visited {
+    background-color: rgb(150, 158, 175);
+}
+
+.minimap-cell--current {
+    background-color: rgb(245, 245, 250);
+}
+
+.minimap-cell--boss {
+    border-color: rgb(220, 40, 55);
+}
+
+.minimap-cell--treasure {
+    border-color: rgb(255, 205, 50);
+}

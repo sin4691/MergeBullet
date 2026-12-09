@@ -39,6 +39,8 @@ namespace MergeBullet.Components
         public int StepGrowth;
         /// <summary>선택지 뽑기용 난수 상태.</summary>
         public Unity.Mathematics.Random Random;
+        /// <summary>레벨과 상관없이 받을 증강 선택 횟수 (던전 보물 방 아이템). 지금 선택지가 닫히면 하나씩 연다.</summary>
+        public int BonusAugments;
     }
 
     /// <summary>

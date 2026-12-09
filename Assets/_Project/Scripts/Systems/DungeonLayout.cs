@@ -10,6 +10,56 @@ namespace MergeBullet.Systems
     /// </summary>
     public static class DungeonLayout
     {
+        // 문·구멍·줍는 것 색 (모두 같은 1x1 큐브 프리팹을 색만 바꿔 쓴다)
+        public static readonly float4 DoorColor = new float4(0.6f, 0.45f, 0.3f, 1f);
+        public static readonly float4 BossDoorColor = new float4(0.85f, 0.15f, 0.2f, 1f);
+        public static readonly float4 TreasureDoorColor = new float4(1f, 0.8f, 0.2f, 1f);
+        public static readonly float4 HatchColor = new float4(0.45f, 0.3f, 0.75f, 1f);
+        public static readonly float4 HeartColor = new float4(1f, 0.25f, 0.35f, 1f);
+        public static readonly float4 ItemColor = new float4(1f, 0.85f, 0.3f, 1f);
+        // 열린 문은 지나가는 방향으로 얇은 문턱만 그린다 (방 종류를 색으로 알려 주려고 열려 있어도 보인다)
+        const float OpenDoorThickness = 0.15f;
+
+        /// <summary>문 그림 크기. 닫힘 = 문 상자 전체, 열림 = 두 방 경계의 얇은 문턱.</summary>
+        public static float4x4 DoorScale(float2 halfSize, bool closed)
+        {
+            float2 size = halfSize * 2f;
+            if (!closed)
+            {
+                // 문 상자의 짧은 쪽이 지나가는 방향
+                if (halfSize.x < halfSize.y) size.x = OpenDoorThickness;
+                else size.y = OpenDoorThickness;
+            }
+            return float4x4.Scale(size.x, size.y, 1f);
+        }
+
+        public static float4 DoorColorFor(DungeonRoomType a, DungeonRoomType b)
+        {
+            if (a == DungeonRoomType.Boss || b == DungeonRoomType.Boss) return BossDoorColor;
+            if (a == DungeonRoomType.Treasure || b == DungeonRoomType.Treasure) return TreasureDoorColor;
+            return DoorColor;
+        }
+
+        /// <summary>방 안 장애물 배치 수. 0번은 빈 방.</summary>
+        public const int ObstacleLayoutCount = 6;
+
+        /// <summary>
+        /// 장애물 배치 하나를 방 중심 기준 사분면 하나로 돌려준다 (네 사분면에 거울처럼 놓는다).
+        /// 모든 배치는 문에서 가운데로 가는 십자 통로(|x| ≤ 1.6 또는 |y| ≤ 1.6)를 비워 둬서 어느 문으로든 지나갈 수 있다.
+        /// </summary>
+        public static bool ObstacleLayout(int layout, out float2 offset, out float2 halfSize)
+        {
+            switch (layout)
+            {
+                case 1: offset = new float2(6f, 3.5f); halfSize = new float2(1f, 1f); return true;       // 기둥 넷
+                case 2: offset = new float2(6f, 3.5f); halfSize = new float2(2.5f, 0.5f); return true;   // 가로 막대
+                case 3: offset = new float2(8.5f, 4.25f); halfSize = new float2(1.5f, 1f); return true;  // 구석 덩어리
+                case 4: offset = new float2(5f, 3.5f); halfSize = new float2(0.5f, 1.5f); return true;   // 세로 막대
+                case 5: offset = new float2(3.5f, 3f); halfSize = new float2(0.75f, 0.75f); return true; // 가운데를 두른 작은 돌
+                default: offset = float2.zero; halfSize = float2.zero; return false;
+            }
+        }
+
         public static int2 Direction(int side)
         {
             switch (side)

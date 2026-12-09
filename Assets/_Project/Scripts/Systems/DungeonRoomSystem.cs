@@ -28,8 +28,13 @@ namespace MergeBullet.Systems
         const float ClearCheckDelay = 0.5f;
         // 방에 들어온 플레이어와 적 사이 최소 거리 (바로 옆에 나와 피할 수 없는 피격 방지)
         const float MinSpawnDistance = 5f;
-        const int MaxSpawnTries = 12;
+        const int MaxSpawnTries = 16;
         const float GemSpread = 3f;
+        // 다음 층 구멍 반지름 (플레이어 중심이 이 안에 들어오면 내려간다)
+        const float HatchRadius = 1f;
+        // 그리는 깊이: 바닥(0.5)보다 앞, 총알·적(0)보다 뒤
+        const float HatchDepth = 0.45f;
+        const float PickupDepth = 0.1f;
 
         EntityQuery _enemyQuery;
 
@@ -57,26 +62,30 @@ namespace MergeBullet.Systems
             DungeonSettings settings = SystemAPI.GetSingleton<DungeonSettings>();
             float deltaTime = SystemAPI.Time.DeltaTime;
 
-            // 보스를 잡고 다음 층을 기다리는 중
-            if (dungeon.ValueRO.NextFloorTimer > 0f)
+            DynamicBuffer<DungeonRoom> rooms = SystemAPI.GetSingletonBuffer<DungeonRoom>();
+            float2 player = SystemAPI.GetSingleton<PlayerPosition>().Value;
+
+            // 보스를 잡으면 열리는 구멍을 밟으면 다음 층
+            if (dungeon.ValueRO.HatchOpen && math.distancesq(player, dungeon.ValueRO.HatchPosition) < HatchRadius * HatchRadius)
             {
-                dungeon.ValueRW.NextFloorTimer -= deltaTime;
-                if (dungeon.ValueRO.NextFloorTimer <= 0f)
-                {
-                    dungeon.ValueRW.Floor++;
-                    dungeon.ValueRW.Regenerate = true;
-                    dungeon.ValueRW.ResetActors = true;
-                }
+                dungeon.ValueRW.HatchOpen = false;
+                dungeon.ValueRW.Floor++;
+                dungeon.ValueRW.Regenerate = true;
+                dungeon.ValueRW.ResetActors = true;
                 return;
             }
 
-            DynamicBuffer<DungeonRoom> rooms = SystemAPI.GetSingletonBuffer<DungeonRoom>();
-            float2 player = SystemAPI.GetSingleton<PlayerPosition>().Value;
             int index = DungeonLayout.IndexOf(rooms, DungeonLayout.CellOf(player, settings.Pitch));
             if (index >= 0)
             {
                 dungeon.ValueRW.CurrentRoom = index;
                 dungeon.ValueRW.CurrentRoomCenter = rooms[index].Center;
+                if (!rooms[index].Visited)
+                {
+                    DungeonRoom visited = rooms[index];
+                    visited.Visited = true;
+                    rooms[index] = visited;
+                }
             }
 
             EntityCommandBuffer ecb = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>()
@@ -131,6 +140,9 @@ namespace MergeBullet.Systems
                 settings, false, default);
             SetDoors(ref state, index, false, ecb);
             SpawnGems(ref state, settings, room.Center, settings.RewardGems, ref dungeon.ValueRW.Random, ecb);
+            // 가끔 회복 하트 (가운데 근처, 장애물은 가운데 십자 통로를 비워 두므로 막히지 않는다)
+            if (room.Type != DungeonRoomType.Boss && dungeon.ValueRW.Random.NextFloat() < settings.HeartChance)
+                SpawnPickup(ref state, settings, DungeonPickupType.Heart, room.Center + new float2(0f, -1f), ecb);
 
             if (room.Type != DungeonRoomType.Boss) return;
             if (dungeon.ValueRO.Floor >= settings.Floors)
@@ -141,18 +153,48 @@ namespace MergeBullet.Systems
                 game.Cleared = true;
                 SystemAPI.SetSingleton(game);
             }
-            else dungeon.ValueRW.NextFloorTimer = math.max(settings.NextFloorDelay, 0.01f);
+            else
+            {
+                // 다음 층으로 내려가는 구멍: 보스 방 가운데. 보상 젬을 다 주운 뒤 원할 때 밟는다
+                dungeon.ValueRW.HatchOpen = true;
+                dungeon.ValueRW.HatchPosition = room.Center;
+                RecordPiece(ref state, ecb, settings.DoorPrefab, room.Center, new float2(HatchRadius * 2f), 0f, HatchDepth,
+                    DungeonLayout.HatchColor);
+            }
         }
 
-        // 잠긴 방의 문 그림을 켜고(닫힘) 끈다(열림)
+        // 방의 문을 닫거나(문 상자 전체) 연다(얇은 문턱). 크기만 바꾸므로 구조 변경이 없다
         void SetDoors(ref SystemState state, int room, bool closed, EntityCommandBuffer ecb)
         {
             foreach (var (door, entity) in SystemAPI.Query<RefRO<DungeonDoor>>().WithEntityAccess())
             {
                 if (door.ValueRO.RoomA != room && door.ValueRO.RoomB != room) continue;
-                if (closed) ecb.RemoveComponent<DisableRendering>(entity);
-                else ecb.AddComponent<DisableRendering>(entity);
+                ecb.SetComponent(entity, new PostTransformMatrix { Value = DungeonLayout.DoorScale(door.ValueRO.HalfSize, closed) });
             }
+        }
+
+        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position,
+            EntityCommandBuffer ecb)
+        {
+            float size = type == DungeonPickupType.Item ? 1f : 0.6f;
+            Entity entity = RecordPiece(ref state, ecb, settings.DoorPrefab, position, new float2(size), math.PI * 0.25f, PickupDepth,
+                type == DungeonPickupType.Item ? DungeonLayout.ItemColor : DungeonLayout.HeartColor);
+            if (entity == Entity.Null) return;
+            ecb.AddComponent(entity, new DungeonPickup { Type = type, Position = position, Radius = size * 0.7f });
+        }
+
+        // 1x1 조각 프리팹을 늘리고 돌리고 색을 입혀 다음 프레임 시작에 놓는다
+        Entity RecordPiece(ref SystemState state, EntityCommandBuffer ecb, Entity prefab, float2 position, float2 size,
+            float rotation, float z, float4 color)
+        {
+            if (prefab == Entity.Null) return Entity.Null;
+            Entity entity = ecb.Instantiate(prefab);
+            ecb.SetComponent(entity, LocalTransform.FromPositionRotation(new float3(position, z), quaternion.RotateZ(rotation)));
+            var scale = new PostTransformMatrix { Value = float4x4.Scale(size.x, size.y, 1f) };
+            if (SystemAPI.HasComponent<PostTransformMatrix>(prefab)) ecb.SetComponent(entity, scale);
+            else ecb.AddComponent(entity, scale);
+            ecb.AddComponent(entity, new URPMaterialPropertyBaseColor { Value = color });
+            return entity;
         }
 
         // 층이 깊을수록 수가 늘고, 종류·체력·속도는 난이도 진행도(DifficultySystem이 층으로 계산)를 따른다
@@ -166,6 +208,7 @@ namespace MergeBullet.Systems
             int count = settings.BaseEnemies + settings.EnemiesPerFloor * (dungeon.ValueRO.Floor - 1)
                         + dungeon.ValueRW.Random.NextInt(0, 3);
             float safe = math.max(spawner.SafeDistance, MinSpawnDistance);
+            NativeArray<DungeonWall> walls = SystemAPI.GetSingletonBuffer<DungeonWall>(true).AsNativeArray();
             for (int i = 0; i < count; i++)
             {
                 Entity prefab = EnemySpawnUtility.PickPrefab(table, spawner.Progress, ref dungeon.ValueRW.Random);
@@ -173,8 +216,8 @@ namespace MergeBullet.Systems
                 Enemy stats = SystemAPI.GetComponent<Enemy>(prefab);
                 stats.MaxHealth *= spawner.HealthMultiplier;
                 stats.MoveSpeed *= spawner.SpeedMultiplier;
-                float2 position = PickRoomPoint(ref dungeon.ValueRW.Random, settings, room.Center, player, safe, stats.Radius);
-                EnemySpawnUtility.RecordSpawn(ecb, prefab, stats, position);
+                float2 position = PickRoomPoint(ref dungeon.ValueRW.Random, settings, room.Center, player, safe, stats.Radius, walls);
+                EnemySpawnUtility.RecordSpawn(ecb, prefab, stats, position, player);
             }
         }
 
@@ -193,12 +236,14 @@ namespace MergeBullet.Systems
             stats.MaxHealth *= (1f + bossSpawner.HealthGrowthPerBoss * (dungeon.ValueRO.Floor - 1)) * healthMultiplier;
             stats.MoveSpeed *= speedMultiplier;
             DungeonSettings settings = SystemAPI.GetSingleton<DungeonSettings>();
-            float2 position = PickRoomPoint(ref dungeon.ValueRW.Random, settings, room.Center, player, MinSpawnDistance * 1.5f, stats.Radius);
-            EnemySpawnUtility.RecordSpawn(ecb, bossSpawner.Prefab, stats, position);
+            float2 position = PickRoomPoint(ref dungeon.ValueRW.Random, settings, room.Center, player, MinSpawnDistance * 1.5f, stats.Radius,
+                SystemAPI.GetSingletonBuffer<DungeonWall>(true).AsNativeArray());
+            EnemySpawnUtility.RecordSpawn(ecb, bossSpawner.Prefab, stats, position, player);
         }
 
-        // 방 안 임의의 자리 중 플레이어에서 safe 이상 떨어진 첫 자리. 못 찾으면 가장 먼 후보
-        static float2 PickRoomPoint(ref Random random, in DungeonSettings settings, float2 center, float2 player, float safe, float radius)
+        // 방 안 임의의 자리 중 장애물과 겹치지 않고 플레이어에서 safe 이상 떨어진 첫 자리. 못 찾으면 가장 먼 빈 후보
+        static float2 PickRoomPoint(ref Random random, in DungeonSettings settings, float2 center, float2 player, float safe, float radius,
+            NativeArray<DungeonWall> walls)
         {
             float2 limit = math.max(settings.RoomSize * 0.5f - radius - 0.3f, 0f);
             float2 best = center;
@@ -206,6 +251,7 @@ namespace MergeBullet.Systems
             for (int i = 0; i < MaxSpawnTries; i++)
             {
                 float2 candidate = center + random.NextFloat2(-limit, limit);
+                if (Overlaps(candidate, radius, walls)) continue;
                 float distanceSq = math.distancesq(candidate, player);
                 if (distanceSq >= safe * safe) return candidate;
                 if (distanceSq > bestDistanceSq)
@@ -215,6 +261,17 @@ namespace MergeBullet.Systems
                 }
             }
             return best;
+        }
+
+        static bool Overlaps(float2 position, float radius, NativeArray<DungeonWall> walls)
+        {
+            for (int i = 0; i < walls.Length; i++)
+            {
+                float2 relative = position - walls[i].Center;
+                float2 nearest = math.clamp(relative, -walls[i].HalfSize, walls[i].HalfSize);
+                if (math.lengthsq(relative - nearest) < radius * radius) return true;
+            }
+            return false;
         }
 
         void SpawnGems(ref SystemState state, in DungeonSettings settings, float2 center, int count, ref Random random, EntityCommandBuffer ecb)

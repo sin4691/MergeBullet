@@ -93,6 +93,7 @@ namespace MergeBullet.Systems
                 progress.ValueRW.Experience = 0;
                 progress.ValueRW.PrevLevelXp = 0;
                 progress.ValueRW.NextLevelXp = progress.ValueRO.FirstStep;
+                progress.ValueRW.BonusAugments = 0;
                 offer.ValueRW = new LevelUpOffer { Selected = -1 };
                 return;
             }
@@ -107,10 +108,22 @@ namespace MergeBullet.Systems
                 offer.ValueRW = new LevelUpOffer { Selected = -1 };
             }
 
-            // 한 번에 여러 레벨을 넘었으면 방금 고른 직후 다음 선택지를 바로 연다 (한 번에 하나씩)
-            if (progress.ValueRO.Experience < progress.ValueRO.NextLevelXp) return;
-
+            // 보물 방 아이템: 레벨업과 별개로 증강 선택을 연다 (남은 증강이 없으면 일반 강화)
             PlayerProgress p = progress.ValueRO;
+            if (p.BonusAugments > 0)
+            {
+                p.BonusAugments--;
+                uint takenNow = SystemAPI.TryGetSingleton(out Augments current) ? current.Taken : uint.MaxValue;
+                offer.ValueRW = TryRollAugments(ref p.Random, takenNow, out LevelUpOffer bonusOffer)
+                    ? bonusOffer
+                    : RollOffer(ref p.Random, SystemAPI.HasSingleton<MaxLevelEffect>());
+                progress.ValueRW = p;
+                return;
+            }
+
+            // 한 번에 여러 레벨을 넘었으면 방금 고른 직후 다음 선택지를 바로 연다 (한 번에 하나씩)
+            if (p.Experience < p.NextLevelXp) return;
+
             p.Level++;
             p.PrevLevelXp = p.NextLevelXp;
             p.NextLevelXp += p.FirstStep + p.StepGrowth * (p.Level - 1);

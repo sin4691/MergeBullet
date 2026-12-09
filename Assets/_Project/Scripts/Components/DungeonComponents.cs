@@ -26,12 +26,16 @@ namespace MergeBullet.Components
         public int RewardGems;
         public int TreasureGems;
         public int GemValue;
-        /// <summary>보스를 잡은 뒤 다음 층으로 넘어가기까지 (젬을 주울 시간).</summary>
-        public float NextFloorDelay;
+        /// <summary>방을 깰 때 회복 하트가 떨어질 확률(0~1)과 하트 하나의 회복량.</summary>
+        public float HeartChance;
+        public float HeartHeal;
         /// <summary>0이면 판마다 다른 배치.</summary>
         public uint Seed;
 
         public Entity WallPrefab;
+        /// <summary>방 안 장애물(돌). 없으면 벽 프리팹으로 그린다.</summary>
+        public Entity RockPrefab;
+        /// <summary>문·바닥 구멍·줍는 것(하트·아이템)도 이 1x1 큐브를 늘리고 색을 바꿔 그린다.</summary>
         public Entity DoorPrefab;
         public Entity FloorPrefab;
         public Entity GemPrefab;
@@ -56,8 +60,9 @@ namespace MergeBullet.Components
         public int ActiveRoom;
         /// <summary>문이 잠긴 뒤 지난 시간. 적 생성이 다음 프레임에 반영되므로 잠깐 뒤부터 "다 잡았나"를 본다.</summary>
         public float ActiveTime;
-        /// <summary>0보다 크면 보스를 잡고 다음 층을 기다리는 중.</summary>
-        public float NextFloorTimer;
+        /// <summary>보스를 잡으면 보스 방 가운데에 다음 층으로 내려가는 구멍이 열린다. 플레이어가 밟으면 다음 층.</summary>
+        public bool HatchOpen;
+        public float2 HatchPosition;
         public int RoomsCleared;
         public int RoomCount;
         public Random Random;
@@ -79,6 +84,8 @@ namespace MergeBullet.Components
         public DungeonRoomType Type;
         public byte Doors;
         public bool Cleared;
+        /// <summary>한 번이라도 들어간 방. 미니맵은 들어간 방과 그 옆방만 보여 준다.</summary>
+        public bool Visited;
     }
 
     /// <summary>항상 서 있는 벽 상자 (문 자리는 비어 있음). 전투 중이면 그 방의 문 상자를 더해 WallBox를 만든다.</summary>
@@ -95,6 +102,24 @@ namespace MergeBullet.Components
         public int RoomB;
         public float2 Center;
         public float2 HalfSize;
+    }
+
+    public enum DungeonPickupType : byte
+    {
+        /// <summary>체력 회복. 체력이 가득이면 줍지 않는다.</summary>
+        Heart,
+        /// <summary>보물 방 아이템: 증강 하나를 고른다.</summary>
+        Item,
+    }
+
+    /// <summary>
+    /// 바닥에 놓인 줍는 것. 위치를 여기 따로 두어, 줍기 검사가 LocalTransform(이동 잡들이 쓰는 타입)을 읽느라 잡을 기다리지 않게 한다.
+    /// </summary>
+    public struct DungeonPickup : IComponentData
+    {
+        public DungeonPickupType Type;
+        public float2 Position;
+        public float Radius;
     }
 
     /// <summary>던전이 만든 그림 조각(벽·문·바닥). 층을 다시 만들 때 모두 지운다.</summary>

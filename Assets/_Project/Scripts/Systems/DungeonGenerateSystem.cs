@@ -84,6 +84,7 @@ namespace MergeBullet.Systems
                     Type = i == 0 ? DungeonRoomType.Start : DungeonRoomType.Normal,
                     Doors = doors,
                     Cleared = i == 0,
+                    Visited = i == 0,
                 });
             }
             AssignSpecialRooms(rooms, depths, ref random);
@@ -91,7 +92,7 @@ namespace MergeBullet.Systems
             // 그림과 늘 서 있는 벽. 엔티티 생성이 버퍼 포인터를 무효로 만들 수 있어서 방 정보는 복사해 두고 쓴다
             NativeArray<DungeonRoom> roomCopy = rooms.ToNativeArray(Allocator.Temp);
             var walls = new NativeList<DungeonWall>(Allocator.Temp);
-            for (int i = 0; i < roomCopy.Length; i++) BuildRoom(ref state, settings, roomCopy, i, walls);
+            for (int i = 0; i < roomCopy.Length; i++) BuildRoom(ref state, settings, roomCopy, i, walls, ref random);
 
             DynamicBuffer<DungeonWall> wallBuffer = state.EntityManager.GetBuffer<DungeonWall>(dungeonEntity);
             wallBuffer.Clear();
@@ -178,9 +179,10 @@ namespace MergeBullet.Systems
 
         /// <summary>
         /// 방 하나의 바닥·벽·문. 왼쪽·오른쪽 벽은 모서리까지 길게, 아래·위 벽은 그 사이만. 옆방이 있는 쪽은 가운데 DoorWidth를 비운다.
-        /// 문 그림은 두 방이 같이 쓰므로 오른쪽·위쪽 이웃과의 문만 만든다 (중복 방지). 처음엔 열려 있어서(DisableRendering) 안 보인다.
+        /// 문 그림은 두 방이 같이 쓰므로 오른쪽·위쪽 이웃과의 문만 만든다 (중복 방지). 처음엔 열려 있어서 얇은 문턱으로만 그린다.
         /// </summary>
-        void BuildRoom(ref SystemState state, in DungeonSettings settings, NativeArray<DungeonRoom> rooms, int index, NativeList<DungeonWall> walls)
+        void BuildRoom(ref SystemState state, in DungeonSettings settings, NativeArray<DungeonRoom> rooms, int index,
+            NativeList<DungeonWall> walls, ref Random random)
         {
             DungeonRoom room = rooms[index];
             float2 c = room.Center;
@@ -223,8 +225,10 @@ namespace MergeBullet.Systems
                 if ((room.Doors & DungeonLayout.Bit(side)) == 0) continue;
                 int other = IndexOf(rooms, room.Cell + DungeonLayout.Direction(side));
                 DungeonLayout.DoorBox(settings, c, side, out float2 center, out float2 halfSize);
-                Entity doorEntity = SpawnPiece(ref state, settings.DoorPrefab, center, halfSize * 2f, 0f);
+                // 처음엔 열려 있다: 두 방 경계에 얇은 문턱만. 보스·보물 방 문은 색으로 미리 알려 준다
+                Entity doorEntity = SpawnPiece(ref state, settings.DoorPrefab, center, float2.zero, 0f);
                 if (doorEntity == Entity.Null) continue;
+                state.EntityManager.SetComponentData(doorEntity, new PostTransformMatrix { Value = DungeonLayout.DoorScale(halfSize, false) });
                 state.EntityManager.AddComponentData(doorEntity, new DungeonDoor
                 {
                     RoomA = index,
@@ -232,8 +236,49 @@ namespace MergeBullet.Systems
                     Center = center,
                     HalfSize = halfSize,
                 });
-                state.EntityManager.AddComponent<DisableRendering>(doorEntity);
+                float4 color = DungeonLayout.DoorColorFor(room.Type, other >= 0 ? rooms[other].Type : DungeonRoomType.Normal);
+                state.EntityManager.AddComponentData(doorEntity, new URPMaterialPropertyBaseColor { Value = color });
             }
+
+            // 방 안 장애물: 일반 방은 배치 중 하나, 보스 방은 비었거나 기둥 넷. 시작·보물 방은 비운다.
+            // 장애물도 벽 목록에 들어가므로 총알이 튕기고 플레이어·적이 돌아간다 (합성이 일어날 면이 늘어난다)
+            int layout = room.Type == DungeonRoomType.Normal ? random.NextInt(DungeonLayout.ObstacleLayoutCount)
+                : room.Type == DungeonRoomType.Boss ? random.NextInt(2)
+                : 0;
+            if (DungeonLayout.ObstacleLayout(layout, out float2 offset, out float2 rockHalf))
+            {
+                // 배치는 기본 방 크기(22x12.5) 기준이라 방 크기에 맞춰 늘리고 줄인다
+                float2 scale = settings.RoomSize / new float2(22f, 12.5f);
+                offset *= scale;
+                rockHalf *= scale;
+                Entity rockPrefab = settings.RockPrefab != Entity.Null ? settings.RockPrefab : settings.WallPrefab;
+                for (int q = 0; q < 4; q++)
+                {
+                    float2 mirror = new float2((q & 1) == 0 ? -1f : 1f, (q & 2) == 0 ? -1f : 1f);
+                    float2 center = c + offset * mirror;
+                    walls.Add(new DungeonWall { Center = center, HalfSize = rockHalf });
+                    SpawnPiece(ref state, rockPrefab, center, rockHalf * 2f, 0f);
+                }
+            }
+
+            // 보물 방: 가운데에 아이템 하나 (밟으면 증강 하나를 고른다)
+            if (room.Type == DungeonRoomType.Treasure)
+                SpawnPickup(ref state, settings, DungeonPickupType.Item, c);
+        }
+
+        /// <summary>줍는 것 하나를 놓는다. 1x1 큐브를 45도 돌린 마름모로 색만 바꿔 그린다.</summary>
+        void SpawnPickup(ref SystemState state, in DungeonSettings settings, DungeonPickupType type, float2 position)
+        {
+            float size = type == DungeonPickupType.Item ? 1f : 0.6f;
+            Entity entity = SpawnPiece(ref state, settings.DoorPrefab, position, new float2(size), 0f);
+            if (entity == Entity.Null) return;
+            state.EntityManager.SetComponentData(entity, LocalTransform.FromPositionRotation(
+                new float3(position, 0.1f), quaternion.RotateZ(math.PI * 0.25f))); // 총알·적(z 0) 뒤
+            state.EntityManager.AddComponentData(entity, new URPMaterialPropertyBaseColor
+            {
+                Value = type == DungeonPickupType.Item ? DungeonLayout.ItemColor : DungeonLayout.HeartColor,
+            });
+            state.EntityManager.AddComponentData(entity, new DungeonPickup { Type = type, Position = position, Radius = size * 0.7f });
         }
 
         // x0~x1, y0~y1 사각형 벽: 충돌 목록에 넣고 그림을 깐다 (좌표 순서는 상관없다)

@@ -20,7 +20,7 @@
 | Boss Telegraph | 보스 돌진 예고 띠(BossTelegraph)와 머티리얼 | Game |
 | HUD | 게임 HUD(UIDocument, PanelSettings, 테마) | Game |
 | Lobby Scene And Build List | 로비 씬을 만들고 빌드 씬 목록을 로비 → 게임 순으로 | 아무거나 |
-| Dungeon | 벽·문·바닥 조각 프리팹(DungeonWall·DungeonDoor·DungeonFloor)을 만들고 Arena에 DungeonAuthoring을 붙여 연결, 예전 가운데 맵의 벽·문·통로·바닥을 지운다. 방 배치는 런타임에 층마다 만든다 | Game |
+| Dungeon | 벽·돌·문·바닥 조각 프리팹(DungeonWall·DungeonRock·DungeonDoor·DungeonFloor)을 만들고 Arena에 DungeonAuthoring을 붙여 연결, 예전 가운데 맵의 벽·문·통로·바닥을 지운다. 방 배치는 런타임에 층마다 만든다 | Game |
 | Android Player Settings | 패키지 이름, 가로 화면, IL2CPP ARM64 | 아무거나 |
 
 ## Update
